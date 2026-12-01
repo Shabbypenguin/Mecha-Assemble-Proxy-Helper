@@ -8,18 +8,24 @@ from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFormLayout, QGroupBox, QHBoxLayout, QLabel,
                                QMessageBox, QPushButton, QRadioButton, QScrollArea, QVBoxLayout)
 
+from .i18n import N_, tr
 from . import config, rulesdocs
 
 LAYOUT_HELP = {
-    "pages": "One page per sheet side, as large as fits (100% where the page fits). Print single- or "
-             "double-sided.",
-    "booklet": "Two pages per sheet side, folded and stapled into a booklet half the paper size, with smaller "
-               "text. See How to assemble… for the steps.",
+    "pages": N_("One page per sheet side, as large as fits (100% where the page fits). Print single- or "
+             "double-sided."),
+    "booklet": N_("Two pages per sheet side, folded and stapled into a booklet half the paper size, with smaller "
+               "text. See How to assemble… for the steps."),
 }
 
 
+# Bandai's titles are English on every site; these known ones are translated in the menus
+KNOWN_TITLES = (N_("Core Rule"), N_("Core Rulebook"), N_("Organized Play Reference Guide"),
+                N_("Organised Play Reference Guide"))
+
+
 def nice_title(title: str) -> str:
-    return title.title() if title.isupper() else title
+    return tr(title.title() if title.isupper() else title)
 
 
 def show_guide(parent, paper: str, mode: str, reverse: bool, sheets: int | None = None,
@@ -28,7 +34,7 @@ def show_guide(parent, paper: str, mode: str, reverse: bool, sheets: int | None 
     img = rulesdocs.guide_image(paper, mode, reverse, sheets, width=1000, files=files)
     qimg = QImage(img.tobytes(), img.width, img.height, img.width * 3, QImage.Format_RGB888).copy()
     dlg = QDialog(parent)
-    dlg.setWindowTitle("How to make the booklet")
+    dlg.setWindowTitle(tr("How to make the booklet"))
     v = QVBoxLayout(dlg)
     pic = QLabel()
     pic.setPixmap(QPixmap.fromImage(qimg))
@@ -37,7 +43,7 @@ def show_guide(parent, paper: str, mode: str, reverse: bool, sheets: int | None 
     scroll.setWidget(pic)
     scroll.setWidgetResizable(True)
     v.addWidget(scroll, 1)
-    close = QPushButton("Close")
+    close = QPushButton(tr("Close"))
     close.clicked.connect(dlg.accept)
     row = QHBoxLayout()
     row.addStretch()
@@ -57,44 +63,44 @@ class RulesDialog(QDialog):
         self.sheets = sheets
         self.setWindowTitle(nice_title(title))
         v = QVBoxLayout(self)
-        intro = QLabel(f"<b>{nice_title(title)}</b><br>The latest version is downloaded from Bandai's site "
-                       "when you save or open it.")
+        intro = QLabel(f"<b>{nice_title(title)}</b><br>" + tr("The latest version is downloaded from Bandai's site "
+                       "when you save or open it."))
         intro.setWordWrap(True)
         v.addWidget(intro)
         form = QFormLayout()
         self.paper = QComboBox()
         for k, (label, _) in config.PAPER_SIZES.items():
-            self.paper.addItem(label, k)
+            self.paper.addItem(tr(label), k)
         self.paper.setCurrentIndex(max(self.paper.findData(prefs.get("paper", config.DEFAULT_PAPER)), 0))
-        self.paper.setToolTip("Same setting as Paper in the print dialog")
-        form.addRow("Paper", self.paper)
+        self.paper.setToolTip(tr("Same setting as Paper in the print dialog"))
+        form.addRow(tr("Paper"), self.paper)
         lay = QVBoxLayout()
         self.radios = {}
         for key, label in rulesdocs.LAYOUTS.items():
-            r = QRadioButton(label)
+            r = QRadioButton(tr(label))
             self.radios[key] = r
             lay.addWidget(r)
-        form.addRow("Layout", lay)
+        form.addRow(tr("Layout"), lay)
         v.addLayout(form)
 
         # booklet options (only shown for the booklet layout)
-        self.booklet_box = QGroupBox("Booklet")
+        self.booklet_box = QGroupBox(tr("Booklet"))
         bf = QFormLayout(self.booklet_box)
         self.mode = QComboBox()
         for k, label in rulesdocs.MODES.items():
-            self.mode.addItem(label, k)
+            self.mode.addItem(tr(label), k)
         self.mode.setCurrentIndex(max(self.mode.findData(prefs.get("rules_mode", "duplex")), 0))
-        self.mode.setToolTip("Manual: two files – print the fronts, put the stack back in the tray, print the backs")
-        bf.addRow("Printing", self.mode)
-        self.reverse = QCheckBox("Reverse back page order")
+        self.mode.setToolTip(tr("Manual: two files – print the fronts, put the stack back in the tray, print the backs"))
+        bf.addRow(tr("Printing"), self.mode)
+        self.reverse = QCheckBox(tr("Reverse back page order"))
         self.reverse.setChecked(bool(prefs.get("rules_reverse", False)))
-        self.reverse.setToolTip("Manual printing: tick this if the backs came out in the wrong order")
-        self.guide = QCheckBox("Add an assembly guide page")
+        self.reverse.setToolTip(tr("Manual printing: tick this if the backs came out in the wrong order"))
+        self.guide = QCheckBox(tr("Add an assembly guide page"))
         self.guide.setChecked(bool(prefs.get("rules_guide", True)))
-        self.guide.setToolTip("A first sheet with these steps (its back stays blank so the pages still pair up)")
+        self.guide.setToolTip(tr("A first sheet with these steps (its back stays blank so the pages still pair up)"))
         bf.addRow("", self.reverse)
         bf.addRow("", self.guide)
-        self.btn_guide = QPushButton("How to assemble…")
+        self.btn_guide = QPushButton(tr("How to assemble…"))
         self.btn_guide.clicked.connect(self._show_guide)
         bf.addRow("", self.btn_guide)
         v.addWidget(self.booklet_box)
@@ -105,12 +111,12 @@ class RulesDialog(QDialog):
         self.help.setMinimumHeight(40)
         v.addWidget(self.help)
         btns = QHBoxLayout()
-        orig = QPushButton("Open original")
-        orig.setToolTip("Open Bandai's PDF as published")
+        orig = QPushButton(tr("Open original"))
+        orig.setToolTip(tr("Open Bandai's PDF as published"))
         orig.clicked.connect(lambda: self.done(self.OPEN_ORIGINAL))
-        cancel = QPushButton("Cancel")
+        cancel = QPushButton(tr("Cancel"))
         cancel.clicked.connect(self.reject)
-        self.save = QPushButton("Save PDF…")
+        self.save = QPushButton(tr("Save PDF…"))
         self.save.setObjectName("accent")
         self.save.setDefault(True)
         self.save.clicked.connect(self.accept)
@@ -152,7 +158,7 @@ class RulesMixin:
     """Expects MainWindow attributes: cache, prefs, status, _start(), _ask_output(), _save_prefs()."""
 
     def _build_rules_menu(self, mb):
-        self.menu_rules = mb.addMenu("&Rules")
+        self.menu_rules = mb.addMenu(tr("&Rules"))
         self.menu_rules.aboutToShow.connect(self._fill_rules_menu)
         self._fill_rules_menu()
 
@@ -162,14 +168,14 @@ class RulesMixin:
         docs = [d for d in rulesdocs.saved_list(self.cache) if d.available]
         for d in docs:
             act = m.addAction(nice_title(d.title) + "…", lambda t=d.title: self.open_rules_doc(t))
-            act.setStatusTip(f"Last updated {d.updated or '?'}" + (f" · {d.size}" if d.size else ""))
+            act.setStatusTip(tr("Last updated {date}", date=d.updated or "?") + (f" · {d.size}" if d.size else ""))
         if not docs:
-            act = m.addAction("No documents listed yet – use Refresh list")
+            act = m.addAction(tr("No documents listed yet – use Refresh list"))
             act.setEnabled(False)
         m.addSeparator()
-        m.addAction("Refresh list", self.refresh_rules_list).setStatusTip(
-            "Read Bandai's Rules page again for new documents (Update cards does this too)")
-        m.addAction("Open rules folder", self._open_rules_folder)
+        m.addAction(tr("Refresh list"), self.refresh_rules_list).setStatusTip(
+            tr("Read Bandai's Rules page again for new documents (Update cards does this too)"))
+        m.addAction(tr("Open rules folder"), self._open_rules_folder)
 
     def _open_rules_folder(self):
         from .gui import open_in_file_manager
@@ -178,8 +184,8 @@ class RulesMixin:
 
     def refresh_rules_list(self):
         def done(docs):
-            self.status.setText(f"Rules: {len(docs)} document{'s' * (len(docs) != 1)} on Bandai's site")
-        self._start(lambda task: rulesdocs.refresh_list(self.cache), done, "Reading Bandai's Rules page…")
+            self.status.setText(tr("Rules: {n} document{s} on Bandai's site", n=len(docs), s="s" * (len(docs) != 1)))
+        self._start(lambda task: rulesdocs.refresh_list(self.cache), done, tr("Reading Bandai's Rules page…"))
 
     def open_rules_doc(self, title: str):
         have = rulesdocs.local_copy(self.cache, title)
@@ -208,38 +214,38 @@ class RulesMixin:
 
         def done(result):
             path, note = result
-            self.status.setText(note or f"Opened {path.name}")
+            self.status.setText(note or tr("Opened {name}", name=path.name))
             open_in_file_manager(path)
         self._start(lambda task: rulesdocs.get_latest(self.cache, title, log=task.log), done,
-                    f"Getting the latest {nice_title(title)}…")
+                    tr("Getting the latest {title}…", title=nice_title(title)))
 
     def _save_rules_pdf(self, title: str, paper: str, layout: str, opts: dict | None = None):
         from . import service
         slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "rules"
-        default = service.default_output(self.cache.root / "output", [], suffix=slug + ("-booklet" if layout ==
+        default = service.default_output(self.cache.output_dir, [], suffix=slug + ("-booklet" if layout ==
                                                                                        "booklet" else ""))
-        out = self._ask_output(f"Save {nice_title(title)}", default)
+        out = self._ask_output(tr("Save {title}", title=nice_title(title)), default)
         if not out:
             return
 
         def work(task):
             src, note = rulesdocs.get_latest(self.cache, title, log=task.log)
-            task.log("Laying out pages…")
+            task.log(tr("Laying out pages…"))
             path, info = rulesdocs.build_pdf(src, out, paper=paper, layout=layout, log=task.log, **(opts or {}))
             return path, info, note
 
         def done(result):
             from .gui import APP_TITLE, open_in_file_manager
             path, info, note = result
-            self.status.setText(f"Wrote {path.name}")
+            self.status.setText(tr("Wrote {name}", name=path.name))
             saved = "\n".join(f"  {f}" for f in info["files"])
-            text = "\n\n".join(x for x in (f"Saved:\n{saved}", note, rulesdocs.how_to_print(info)) if x)
+            text = "\n\n".join(x for x in (tr("Saved:") + f"\n{saved}", note, rulesdocs.how_to_print(info)) if x)
             box = QMessageBox(self)
             box.setWindowTitle(APP_TITLE)
             box.setText(text)
-            guide_btn = (box.addButton("How to assemble", QMessageBox.ActionRole)
+            guide_btn = (box.addButton(tr("How to assemble"), QMessageBox.ActionRole)
                          if info["layout"] == "booklet" else None)
-            open_btn = box.addButton("Open PDF" if len(info["files"]) == 1 else "Open fronts PDF",
+            open_btn = box.addButton(tr("Open PDF") if len(info["files"]) == 1 else tr("Open fronts PDF"),
                                      QMessageBox.ActionRole)
             box.addButton(QMessageBox.Ok)
             box.exec()
@@ -249,4 +255,4 @@ class RulesMixin:
             elif box.clickedButton() is open_btn:
                 open_in_file_manager(path)
 
-        self._start(work, done, f"Preparing {nice_title(title)}…")
+        self._start(work, done, tr("Preparing {title}…", title=nice_title(title)))

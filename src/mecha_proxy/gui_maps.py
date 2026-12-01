@@ -9,6 +9,7 @@ from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea,
                                QVBoxLayout, QWidget)
 
+from .i18n import tr
 from . import config, maps
 
 THUMB_W = 260
@@ -30,7 +31,7 @@ class MapRow(QFrame):
         if not pix.isNull():
             pic.setPixmap(pix.scaledToWidth(THUMB_W, Qt.SmoothTransformation))
         else:
-            pic.setText("Making preview…" if pdf is not None else "No preview yet")
+            pic.setText(tr("Making preview…") if pdf is not None else tr("No preview yet"))
             pic.setAlignment(Qt.AlignCenter)
             pic.setObjectName("muted")
             pic.setFixedHeight(70)
@@ -39,19 +40,20 @@ class MapRow(QFrame):
         info.addWidget(QLabel(f"<b style='font-size:15px'>{html.escape(m.display)}</b>"))
         f = m.file(paper)
         if f is None:
-            status = f"Not offered in {config.paper_label(paper)} size"
+            status = tr("Not offered in {paper} size", paper=tr(config.paper_label(paper)))
         elif pdf is None:
-            status = (f"Not downloaded in {config.paper_label(paper)} size yet – Open downloads it"
+            status = (tr("Not downloaded in {paper} size yet – Open downloads it", paper=tr(config.paper_label(paper)))
                       + (f" ({f.size})" if f.size else ""))
         else:
-            status = f"{config.paper_label(paper)} · updated {f.updated or '?'}" + (f" · {f.size}" if f.size else "")
+            status = (tr("{paper} · updated {date}", paper=tr(config.paper_label(paper)), date=f.updated or "?")
+                      + (f" · {f.size}" if f.size else ""))
         st = QLabel(status)
         st.setObjectName("muted")
         st.setWordWrap(True)
         info.addWidget(st)
         info.addStretch()
-        btn = QPushButton("Open")
-        btn.setToolTip("Open the map PDF to print (as published by Bandai)")
+        btn = QPushButton(tr("Open"))
+        btn.setToolTip(tr("Open the map PDF to print (as published by Bandai)"))
         btn.setEnabled(f is not None)
         btn.clicked.connect(lambda: self.open_requested.emit(m.title))
         row = QHBoxLayout()
@@ -76,12 +78,12 @@ class MapsTab(QWidget):
         self.rows: list[MapRow] = []
         v = QVBoxLayout(self)
         v.setContentsMargins(4, 4, 4, 4)
-        intro = QLabel("Bandai's printable maps. Each one is a set of tiles you print and put together; it opens "
-                       "exactly as Bandai published it, in your paper size.")
+        intro = QLabel(tr("Bandai's printable maps. Each one is a set of tiles you print and put together; it opens "
+                       "exactly as Bandai published it, in your paper size."))
         intro.setWordWrap(True)
         intro.setObjectName("muted")
         v.addWidget(intro)
-        self.empty = QLabel("No maps yet – use Cards → Update cards (with Maps ticked) to download them.")
+        self.empty = QLabel(tr("No maps yet – use Cards → Update cards (with Maps ticked) to download them."))
         self.empty.setAlignment(Qt.AlignCenter)
         self.empty.setObjectName("muted")
         v.addWidget(self.empty)
@@ -116,18 +118,18 @@ class MapsPanel(QWidget):
         super().__init__(parent)
         v = QVBoxLayout(self)
         v.setContentsMargins(4, 4, 4, 4)
-        v.addWidget(QLabel("<b>Maps</b>"))
+        v.addWidget(QLabel(tr("<b>Maps</b>")))
         self.paper = QComboBox()
         for k, (label, _) in config.PAPER_SIZES.items():
-            self.paper.addItem(label, k)
-        self.paper.setToolTip("Same setting as Paper in the print dialog. Maps come in both sizes; this picks which.")
+            self.paper.addItem(tr(label), k)
+        self.paper.setToolTip(tr("Same setting as Paper in the print dialog. Maps come in both sizes; this picks which."))
         form = QFormLayout()
         form.setContentsMargins(0, 0, 0, 0)
-        form.addRow("Paper", self.paper)
+        form.addRow(tr("Paper"), self.paper)
         v.addLayout(form)
-        note = QLabel("Print every page at <b>100% / Actual size</b> (turn off \"Fit to page\"). The tiles run to "
+        note = QLabel(tr("Print every page at <b>100% / Actual size</b> (turn off \"Fit to page\"). The tiles run to "
                       "the edge of the page: use borderless printing if your printer has it, otherwise trim and "
-                      "line them up along the printed edges.")
+                      "line them up along the printed edges."))
         note.setWordWrap(True)
         note.setObjectName("muted")
         v.addWidget(note)
@@ -141,7 +143,7 @@ class MapsMixin:
         self.maps_tab = MapsTab()
         self.maps_panel = MapsPanel()
         self.maps_tab.open_requested.connect(self.open_map)
-        self.maps_index = self.tabs.addTab(self.maps_tab, "Maps")
+        self.maps_index = self.tabs.addTab(self.maps_tab, tr("Maps"))
         self.filter_stack.addWidget(self.maps_panel)
         self._maps_sync_paper()
         self.maps_panel.paper.currentIndexChanged.connect(self._maps_paper_changed)
@@ -173,7 +175,7 @@ class MapsMixin:
             items.append((m, paper, pdf, thumb))
         self.maps_tab.set_items(items)
         n = len(items)
-        self.tabs.setTabText(self.maps_index, f"Maps ({n})" if n else "Maps")
+        self.tabs.setTabText(self.maps_index, tr("Maps ({n})", n=n) if n else tr("Maps"))
         if missing:
             self._make_map_previews(paper)
 
@@ -201,7 +203,7 @@ class MapsMixin:
 
         def done(result):
             path, note = result
-            self.status.setText(note or f"Opened {path.name}")
+            self.status.setText(note or tr("Opened {name}", name=path.name))
             self.reload_maps()
             open_in_file_manager(path)
-        self._start(lambda task: maps.get(self.cache, title, paper, log=task.log), done, "Getting the map…")
+        self._start(lambda task: maps.get(self.cache, title, paper, log=task.log), done, tr("Getting the map…"))

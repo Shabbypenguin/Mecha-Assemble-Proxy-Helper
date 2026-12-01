@@ -10,6 +10,30 @@ from dataclasses import dataclass
 from . import __version__
 
 SITE_BASE = "https://global.bandai-hobby.net/en-us/site/gundam-assemble/"
+
+
+@dataclass(frozen=True)
+class Language:
+    """One of Bandai's regional sites. Card codes are the same everywhere; text and images differ."""
+    key: str             # "en", "ja"
+    label: str           # shown in the download window
+    site_base: str
+    papers: tuple        # paper sizes Bandai's maps come in for this site
+    english: bool = False
+
+
+LANGUAGES: dict[str, Language] = {
+    "en": Language("en", "English", SITE_BASE, ("letter", "a4"), english=True),
+    "ja": Language("ja", "日本語 (Japanese)", "https://bandai-hobby.net/site/gundam-assemble/", ("a4",)),
+}
+DEFAULT_LANGUAGE = "en"
+# Bandai's other regional sites, watched by the weekly site check: Simplified Chinese is only a
+# placeholder so far (no card lists); Korean and Traditional Chinese redirect to English.
+WATCHED_SITES = {"zh-CN": "https://global.bandai-hobby.net/cn/site/gundam-assemble/"}
+
+
+def language(key: str | None) -> Language:
+    return LANGUAGES.get(key or DEFAULT_LANGUAGE, LANGUAGES[DEFAULT_LANGUAGE])
 # The site's CDN rejects non-browser user agents outright (even robots.txt), so we
 # use a browser-style string that still names this tool honestly.
 USER_AGENT = f"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Mecha-Assemble-Proxy-Helper/{__version__}"

@@ -36,14 +36,14 @@ EDGE_BAND = 6 * MM            # edge decoration (bars running off the page) is i
 
 
 # ---- the list and local copies ------------------------------------------------------------
-def parse_list(html: str) -> list[Scenario]:
-    return [d for d in scenarios.parse_list(html) if d.title]
+def parse_list(html: str, base: str = config.SITE_BASE) -> list[Scenario]:
+    return [d for d in scenarios.parse_list(html, base) if d.title]
 
 
 def fetch_list(cache) -> list[Scenario]:
     """Documents on Bandai's Rules page. Raises rather than returning nothing, so a page redesign
     can never empty the Rules menu – the last good list is kept."""
-    found = parse_list(cache.get_text(urljoin(config.SITE_BASE, LIST_PATH)))
+    found = parse_list(cache.get_text(urljoin(cache.site_base, LIST_PATH)), cache.site_base)
     if not found:
         raise scenarios.LayoutChanged("no documents found on Bandai's Rules page - its layout may have changed")
     return found

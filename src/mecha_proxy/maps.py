@@ -133,7 +133,7 @@ def _paper_of(note: str, url: str) -> str | None:
     text = f"{note} {Path(unquote(urlparse(url).path)).stem}".lower()
     if re.search(r"\bletter\b|_letter\b|letter-size", text):
         return "letter"
-    if re.search(r"\ba4\b|_a4\b", text):
+    if re.search(r"(?<![a-z0-9])a4(?![0-9])", text):  # "A4 paper", "_A4", "A4で印刷"
         return "a4"
     return None
 
@@ -165,7 +165,7 @@ def parse_list(html: str, base: str = config.SITE_BASE) -> list[Map]:
 def fetch_list(cache) -> list[Map]:
     """The maps on Bandai's page. Raises LayoutChanged rather than returning nothing, so a page
     redesign can never wipe the saved list (or the Maps tab) – the last good list is kept."""
-    maps = parse_list(cache.get_text(urljoin(config.SITE_BASE, LIST_PATH)))
+    maps = parse_list(cache.get_text(urljoin(cache.site_base, LIST_PATH)), cache.site_base)
     if not maps:
         raise LayoutChanged("no maps found on Bandai's Enrich gameplay page - its layout may have changed")
     return maps

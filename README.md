@@ -53,8 +53,8 @@ python -m pip install -e ".[gui]" && mecha-proxy-gui
   ability names and their text (e.g. `slow`, `mass produced`).
 - **Start printing…** opens print setup with a diagram for each setting and a live
   preview of the first sheet, front and back, then saves the PDF(s).
-- **Update cards** (full update) first asks **what to download**: paper size (US Letter / A4)
-  and Unit cards, Tactics cards, Tokens, Scenarios, Maps. Things you leave out get no tab
+- **Update cards** (full update) first asks **what to download**: card language, paper size
+  (US Letter / A4) and Unit cards, Tactics cards, Tokens, Scenarios, Maps. Things you leave out get no tab
   (files already downloaded are kept), and your choices are remembered for next time. Card lists
   and details are always refreshed – they're small, and filters and deck lists need them. The
   same window opens on first launch. At startup the app only does a quick check of the list
@@ -71,6 +71,29 @@ python -m pip install -e ".[gui]" && mecha-proxy-gui
   it replaces the current selection. It reads loose spellings
   too: `1xst01-u01`, `2 x ST01-T01`, `st01t01` (one copy), `ST01-U01 x2`, extra text and names.
 - **Enhance** menu: optional AI enhancement (see below).
+
+## Card languages
+
+The download window has a **Card language** list: English (default) or 日本語 (Japanese, from
+Bandai's Japanese site). Only the cards, scenarios, rules and maps change language; the app itself
+stays in English. Each language is downloaded and kept separately (`languages/ja/` next to
+`cards/`), so switching back and forth costs nothing after the first download. Deck lists use card
+codes, so a list works in either language.
+
+- Bandai's Japanese site only has A4 files, so the paper choice is set to A4 and locked while
+  Japanese is picked (your own choice comes back when you switch to English).
+- The Tactics **Usable by** / **Who can use it** filters are turned off for Japanese for now: they
+  read the English card text.
+- **Menus and buttons in Japanese (experimental):** picking Japanese cards also switches the app's
+  own text to Japanese after a restart (the app offers to restart when the download finishes).
+  The translation is machine-assisted and not checked by a native speaker yet; *Help → Suggest a
+  translation fix* opens a GitHub issue for corrections. Translations live in
+  `src/mecha_proxy/lang_ja.py` (English text → Japanese), and the tests fail if new UI text has no
+  entry. Still English: the activity/progress lines during downloads, the booklet assembly guide,
+  Copy debug info and the command line.
+- Command line: add `--lang ja`, e.g. `mecha-proxy --lang ja update`.
+- Chinese isn't offered yet: Bandai's Chinese site has no card lists so far. The weekly site check
+  watches it and reports when it fills up.
 
 ## Quick start (command line)
 
@@ -244,6 +267,7 @@ Mecha-Assemble-Proxy-Helper/
       ST01/
         ST01-T01 <card name>.webp
   .cache/                     card list, download index, resized copies (safe to delete)
+  languages/ja/               the same layout for Japanese cards, when downloaded
 ```
 
 - Images are downloaded **once**. `update` only fetches cards that are new; the desktop
@@ -316,9 +340,11 @@ python -m pip install -e ".[dev]" && python -m pytest
 
 `.github/workflows/site-check.yml` runs every Monday (and on demand from the Actions tab). It
 reads every card list page, a few card details and images per card type, and the scenario and
-rules lists, and opens an issue labelled `site-check` if anything no longer parses or a card count drops by
-more than 20% since the last good check. Run the same check locally with
-`mecha-proxy site-check`.
+rules lists and the maps page, for every card language (Japanese counts are prefixed `ja:`), and opens
+an issue labelled `site-check` if anything no longer parses or a count drops by more than 20% since the
+last good check. It also reports when a watched regional site (Chinese) gets card lists, so that
+language can be added. Run the same check locally with `mecha-proxy site-check` (`--lang en` for
+one language).
 
 ## License
 

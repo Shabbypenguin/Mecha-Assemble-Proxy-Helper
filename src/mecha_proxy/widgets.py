@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
+from .i18n import tr
 from PySide6.QtCore import QPoint, QRect, QSize, QStringListModel, Qt, QTimer, Signal
 from PySide6.QtGui import QGuiApplication, QImageReader, QPixmap
 from PySide6.QtWidgets import (QCompleter, QHBoxLayout, QLabel, QLayout, QLineEdit,
@@ -71,7 +72,7 @@ class Chip(QPushButton):
         super().__init__(f"{text}  ✕", parent)
         self.value = text
         self.setCursor(Qt.PointingHandCursor)
-        self.setToolTip("Click to remove")
+        self.setToolTip(tr("Click to remove"))
         self.setStyleSheet(f"QPushButton {{ background:{color}; border:none; border-radius:10px;"
                            f" padding:3px 9px; color:white; font-size:12px; }}"
                            f"QPushButton:hover {{ background:#e04a52; }}")
@@ -103,10 +104,10 @@ class ChipBox(QWidget):
         row = QHBoxLayout()
         row.setSpacing(2)
         self.edit = QLineEdit()
-        self.edit.setPlaceholderText("Type to search…")
+        self.edit.setPlaceholderText(tr("Type to search…"))
         self.drop = QToolButton()
         self.drop.setText("▾")
-        self.drop.setToolTip("Show all")
+        self.drop.setToolTip(tr("Show all"))
         row.addWidget(self.edit, 1)
         row.addWidget(self.drop)
         lay.addLayout(row)
@@ -201,7 +202,7 @@ class RangeBox(QWidget):
         self.lo, self.hi = QSpinBox(), QSpinBox()
         lay.addWidget(self.label)
         lay.addWidget(self.lo)
-        lay.addWidget(QLabel("to"))
+        lay.addWidget(QLabel(tr("to")))
         lay.addWidget(self.hi)
         lay.addStretch()
         self._bounds = (0, 0)

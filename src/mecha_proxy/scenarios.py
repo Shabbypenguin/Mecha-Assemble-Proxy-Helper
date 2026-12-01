@@ -152,7 +152,7 @@ class LayoutChanged(RuntimeError):
 def fetch_list(cache) -> list[Scenario]:
     """Scenarios on Bandai's page. Raises LayoutChanged rather than returning nothing, so a page
     redesign can never wipe the saved list (or the Scenarios tab) – the last good list is kept."""
-    found = parse_list(cache.get_text(urljoin(config.SITE_BASE, LIST_PATH)))
+    found = parse_list(cache.get_text(urljoin(cache.site_base, LIST_PATH)), cache.site_base)
     if not found:
         raise LayoutChanged("no scenarios found on Bandai's scenario page - its layout may have changed")
     return found

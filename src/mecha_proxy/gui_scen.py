@@ -9,6 +9,7 @@ from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea,
                                QVBoxLayout, QWidget)
 
+from .i18n import tr
 from . import config, scenarios
 
 THUMB_W = 150
@@ -34,7 +35,7 @@ class ScenarioRow(QFrame):
         if not pix.isNull():
             pic.setPixmap(pix.scaledToWidth(THUMB_W, Qt.SmoothTransformation))
         else:
-            pic.setText("Coming soon" if not sc.available else "No preview")
+            pic.setText(tr("Coming soon") if not sc.available else tr("No preview"))
             pic.setAlignment(Qt.AlignCenter)
             pic.setObjectName("muted")
             pic.setFixedHeight(int(THUMB_W * 1.41))
@@ -44,19 +45,19 @@ class ScenarioRow(QFrame):
         sub = QLabel(html.escape(sc.set_name.title()))
         sub.setObjectName("muted")
         if not sc.available:
-            status = "Coming soon – it appears here once Bandai posts it"
+            status = tr("Coming soon – it appears here once Bandai posts it")
         elif pdf is None:
-            status = "Not downloaded yet – use Cards → Update cards"
+            status = tr("Not downloaded yet – use Cards → Update cards")
         else:
-            status = f"Updated {sc.updated or '?'}" + (f"  ·  {sc.size}" if sc.size else "")
+            status = tr("Updated {date}", date=sc.updated or "?") + (f"  ·  {sc.size}" if sc.size else "")
         st = QLabel(status)
         st.setObjectName("muted")
         info.addWidget(title)
         info.addWidget(sub)
         info.addWidget(st)
         info.addStretch()
-        btn = QPushButton("Open original")
-        btn.setToolTip("Open Bandai's PDF as published (two-page spread)")
+        btn = QPushButton(tr("Open original"))
+        btn.setToolTip(tr("Open Bandai's PDF as published (two-page spread)"))
         btn.setEnabled(pdf is not None)
         btn.clicked.connect(lambda: self.open_requested.emit(self.pdf))
         row = QHBoxLayout()
@@ -89,12 +90,12 @@ class ScenarioTab(QWidget):
         self.rows: list[ScenarioRow] = []
         v = QVBoxLayout(self)
         v.setContentsMargins(4, 4, 4, 4)
-        intro = QLabel("Bandai's official scenarios. Each prints as two pages (the rulebook spread split "
-                       "down the middle), optionally with a page of goal cards. Click a scenario to select it.")
+        intro = QLabel(tr("Bandai's official scenarios. Each prints as two pages (the rulebook spread split "
+                       "down the middle), optionally with a page of goal cards. Click a scenario to select it."))
         intro.setWordWrap(True)
         intro.setObjectName("muted")
         v.addWidget(intro)
-        self.empty = QLabel("No scenarios yet – use Cards → Update cards to download the list.")
+        self.empty = QLabel(tr("No scenarios yet – use Cards → Update cards to download the list."))
         self.empty.setAlignment(Qt.AlignCenter)
         self.empty.setObjectName("muted")
         v.addWidget(self.empty)
@@ -139,23 +140,23 @@ class ScenarioPanel(QWidget):
         super().__init__(parent)
         v = QVBoxLayout(self)
         v.setContentsMargins(4, 4, 4, 4)
-        head = QLabel("<b>Scenarios</b>")
+        head = QLabel(tr("<b>Scenarios</b>"))
         v.addWidget(head)
         self.paper = QComboBox()
         for k, (label, _) in config.PAPER_SIZES.items():
-            self.paper.addItem(label, k)
-        self.paper.setToolTip("Same setting as Paper in the print dialog")
+            self.paper.addItem(tr(label), k)
+        self.paper.setToolTip(tr("Same setting as Paper in the print dialog"))
         form = QFormLayout()
         form.setContentsMargins(0, 0, 0, 0)
-        form.addRow("Paper", self.paper)
+        form.addRow(tr("Paper"), self.paper)
         v.addLayout(form)
-        self.goal_cards = QCheckBox("Add goal cards (2 per scenario)")
-        self.goal_cards.setToolTip("Adds a page with two copies of the scenario goal card – one for each player – "
+        self.goal_cards = QCheckBox(tr("Add goal cards (2 per scenario)"))
+        self.goal_cards.setToolTip(tr("Adds a page with two copies of the scenario goal card – one for each player – "
                                    "at 88 × 63 mm (tactics card size) with crop marks.\nThe card is cut out of "
-                                   "Bandai's own PDF, nothing is redrawn.")
+                                   "Bandai's own PDF, nothing is redrawn."))
         v.addWidget(self.goal_cards)
-        note = QLabel("Pages are scaled to fit the paper with a small margin. Print goal cards at "
-                      "100% / Actual size.")
+        note = QLabel(tr("Pages are scaled to fit the paper with a small margin. Print goal cards at "
+                      "100% / Actual size."))
         note.setWordWrap(True)
         note.setObjectName("muted")
         v.addWidget(note)
@@ -163,15 +164,16 @@ class ScenarioPanel(QWidget):
         self.summary = QLabel()
         self.summary.setWordWrap(True)
         v.addWidget(self.summary)
-        self.btn_save = QPushButton("Save as PDF…")
+        self.btn_save = QPushButton(tr("Save as PDF…"))
         self.btn_save.setObjectName("accent")
         v.addWidget(self.btn_save)
 
     def update_summary(self, n_selected: int):
         pages = n_selected * (3 if self.goal_cards.isChecked() else 2)
-        paper = config.paper_label(self.paper.currentData())
-        self.summary.setText(f"{n_selected} scenario{'s' * (n_selected != 1)} selected → {pages} {paper} page"
-                             f"{'s' * (pages != 1)}" if n_selected else "Select scenarios on the left.")
+        paper = tr(config.paper_label(self.paper.currentData()))
+        self.summary.setText(tr("{n} scenario{s} selected → {pages} {paper} page{ps}", n=n_selected,
+                                s="s" * (n_selected != 1), pages=pages, paper=paper, ps="s" * (pages != 1))
+                             if n_selected else tr("Select scenarios on the left."))
         self.btn_save.setEnabled(n_selected > 0)
 
 
@@ -189,7 +191,7 @@ class ScenarioMixin:
         self.scen_panel.btn_save.clicked.connect(self.save_scenarios)
         self.scen_tab.selection_changed.connect(self._scen_summary)
         self.scen_tab.open_requested.connect(self._open_scenario)
-        self.scen_index = self.tabs.addTab(self.scen_tab, "Scenarios")
+        self.scen_index = self.tabs.addTab(self.scen_tab, tr("Scenarios"))
         self.filter_stack.addWidget(self.scen_panel)
         self._scen_summary()
 
@@ -235,7 +237,7 @@ class ScenarioMixin:
             items.append((sc, pdf, thumb))
         self.scen_tab.set_items(items)
         n = self.scen_tab.available_count()
-        self.tabs.setTabText(self.scen_index, f"Scenarios ({n})" if n else "Scenarios")
+        self.tabs.setTabText(self.scen_index, tr("Scenarios ({n})", n=n) if n else tr("Scenarios"))
 
     def _open_scenario(self, pdf: Path):
         from .gui import open_in_file_manager
@@ -246,8 +248,8 @@ class ScenarioMixin:
         chosen = self.scen_tab.selected()
         if not chosen:
             return
-        default = service.default_output(self.cache.root / "output", ["scenarios"], suffix="scenarios")
-        out = self._ask_output("Save scenarios PDF", default)
+        default = service.default_output(self.cache.output_dir, ["scenarios"], suffix="scenarios")
+        out = self._ask_output(tr("Save scenarios PDF"), default)
         if not out:
             return
         goal = self.scen_panel.goal_cards.isChecked()
@@ -255,27 +257,27 @@ class ScenarioMixin:
         paths = [p for _, p in chosen]
 
         def work(task):
-            task.log(f"Laying out {len(paths)} scenario(s)…")
+            task.log(tr("Laying out {n} scenario(s)…", n=len(paths)))
             return scenarios.build_pdf(paths, out, goal_cards=goal, log=task.log, paper=paper)
 
         def done(result):
             path, notes = result
-            self.status.setText(f"Wrote {path.name}")
-            lines = [f"Saved:\n  {path}"]
+            self.status.setText(tr("Wrote {name}", name=path.name))
+            lines = [tr("Saved:") + f"\n  {path}"]
             if notes:
                 lines.append("\n".join(notes))
-            lines.append(f"Pages are already sized for {config.paper_label(paper)} paper."
-                         + (" Print at 100% / Actual size so the goal cards come out 88 × 63 mm." if goal else ""))
+            lines.append(tr("Pages are already sized for {paper} paper.", paper=tr(config.paper_label(paper)))
+                         + (tr(" Print at 100% / Actual size so the goal cards come out 88 × 63 mm.") if goal else ""))
             from PySide6.QtWidgets import QMessageBox
 
             from .gui import APP_TITLE, open_in_file_manager
             box = QMessageBox(self)
             box.setWindowTitle(APP_TITLE)
             box.setText("\n\n".join(lines))
-            open_btn = box.addButton("Open PDF", QMessageBox.ActionRole)
+            open_btn = box.addButton(tr("Open PDF"), QMessageBox.ActionRole)
             box.addButton(QMessageBox.Ok)
             box.exec()
             if box.clickedButton() is open_btn:
                 open_in_file_manager(path)
 
-        self._start(work, done, "Building scenarios PDF…")
+        self._start(work, done, tr("Building scenarios PDF…"))

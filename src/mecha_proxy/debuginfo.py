@@ -19,7 +19,7 @@ from . import __version__, config
 ISSUE_URL = f"{config.REPO_URL}/issues/new?template=bug_report.yml"
 PREF_KEYS = ("paper", "mode", "flip", "bleed", "gap", "crop", "reverse", "small_pdf", "use_custom_back",
              "ai_enabled", "ai_preset", "ai_types", "ai_space_saving", "rules_layout", "rules_mode",
-             "scen_goal_cards", "auto_check", "download_types")
+             "scen_goal_cards", "auto_check", "download_types", "language")
 
 
 def _redact(text: str) -> str:
@@ -61,7 +61,7 @@ def _ai(cache) -> str:
         engine = enhance.current_engine()
         if engine is None:
             return "AI: not supported on this system"
-        tools = enhance.Tools(cache.meta_dir)
+        tools = enhance.Tools(getattr(cache, "shared_meta_dir", cache.meta_dir))
         return f"AI: engine for {enhance.platform_key()}, {'installed' if tools.installed() else 'not installed'}"
     except Exception as exc:  # noqa: BLE001
         return f"AI: unknown ({type(exc).__name__})"
@@ -81,6 +81,7 @@ def collect(cache, prefs: dict | None = None, log_lines: list[str] | None = None
         lines.append(f"qt: PySide6 {qt}")
     except Exception:  # noqa: BLE001 - CLI without the GUI extra
         pass
+    lines.append(f"card language: {getattr(cache, 'lang', 'en')}")
     lines.append(f"data folder: {cache.root}")
     lines += _counts(cache)
     lines.append(_ai(cache))

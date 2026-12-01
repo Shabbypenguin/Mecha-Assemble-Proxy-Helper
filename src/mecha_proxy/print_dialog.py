@@ -12,14 +12,15 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QF
                                QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QPushButton,
                                QVBoxLayout, QWidget)
 
+from .i18n import N_, tr
 from . import backs, config, enhance, service
 from .layout import fit_grid
 
 RED, DARK, PAPER, INK, MUTED = "#c62832", "#7a1219", "#f4f4f2", "#202124", "#9aa0a6"
 
-MODES = [("duplex", "Double-sided – printer does it (duplex)"),
-         ("split", "Double-sided – manual (flip the stack or glue)"),
-         ("single", "Single-sided – fronts only")]
+MODES = [("duplex", N_("Double-sided – printer does it (duplex)")),
+         ("split", N_("Double-sided – manual (flip the stack or glue)")),
+         ("single", N_("Single-sided – fronts only"))]
 # measured on UltraMix-enhanced unit cards at 400 DPI: ~4.5 MB lossless, ~1.1 MB JPEG 95% each
 LOSSLESS_BYTES_PER_PX = 1.17
 JPEG_BYTES_PER_PX = 0.29
@@ -29,39 +30,39 @@ def _mb(v: float) -> str:
     return f"{v / 1000:.1f} GB" if v >= 1000 else f"{v:.0f} MB" if v >= 10 else f"{v:.1f} MB"
 
 
-FLIPS = [("long", "Long edge (turn side to side)"), ("short", "Short edge (turn end over end)")]
+FLIPS = [("long", N_("Long edge (turn side to side)")), ("short", N_("Short edge (turn end over end)"))]
 
 CAPTIONS = {
     "mode": {
-        "duplex": "Your printer prints the front, flips the sheet itself and prints the backs. One PDF. "
-                  "Leave the printer's duplex setting on “flip on long edge” (the usual default).",
-        "split": "Two PDFs. Print the fronts, put the printed stack back in the tray flipped over, "
-                 "then print the backs. Or print both on separate sheets and glue them back to back.",
-        "single": "Just the card fronts. Use this for sleeves or when you don't want a back.",
+        "duplex": N_("Your printer prints the front, flips the sheet itself and prints the backs. One PDF. "
+                  "Leave the printer's duplex setting on “flip on long edge” (the usual default)."),
+        "split": N_("Two PDFs. Print the fronts, put the printed stack back in the tray flipped over, "
+                 "then print the backs. Or print both on separate sheets and glue them back to back."),
+        "single": N_("Just the card fronts. Use this for sleeves or when you don't want a back."),
     },
     "flip": {
-        "long": "The sheet turns over like a book page (side to side). Most printers' default "
-                "duplex setting. The backs are mirrored left↔right so they land behind their fronts.",
-        "short": "The sheet turns over like a notepad (top to bottom). Pick this if your printer is set "
-                 "to flip on the short edge, or that's how you re-feed the stack.",
+        "long": N_("The sheet turns over like a book page (side to side). Most printers' default "
+                "duplex setting. The backs are mirrored left↔right so they land behind their fronts."),
+        "short": N_("The sheet turns over like a notepad (top to bottom). Pick this if your printer is set "
+                 "to flip on the short edge, or that's how you re-feed the stack."),
     },
-    "paper": "The paper in your printer. US Letter is standard in North America, A4 almost everywhere else. "
-             "The number of cards per sheet can change slightly between the two. Also used for scenarios.",
-    "back": "The image printed on the back of every card. The built-in back is original art; "
-            "you can also pick your own image (e.g. a scan of your card back).",
-    "bleed": "Extends each card's edge colour past the cut line, so a slightly off cut leaves no white "
-             "sliver. Cards get their own gap, so fewer may fit per sheet. 0 = cards touch, one cut per line.",
-    "gap": "Plain white space between neighbouring cards, so each card is cut on its own (handy with a "
+    "paper": N_("The paper in your printer. US Letter is standard in North America, A4 almost everywhere else. "
+             "The number of cards per sheet can change slightly between the two. Also used for scenarios."),
+    "back": N_("The image printed on the back of every card. The built-in back is original art; "
+            "you can also pick your own image (e.g. a scan of your card back)."),
+    "bleed": N_("Extends each card's edge colour past the cut line, so a slightly off cut leaves no white "
+             "sliver. Cards get their own gap, so fewer may fit per sheet. 0 = cards touch, one cut per line."),
+    "gap": N_("Plain white space between neighbouring cards, so each card is cut on its own (handy with a "
            "paper trimmer or rounded-corner punch). Every card gets its own cut lines; fewer may fit per sheet. "
-           "0 = cards touch and share cut lines.",
-    "crop": "Short lines in the page margin that show exactly where to cut. They sit outside the cards.",
-    "offset": "If the backs print slightly off, shift them here. Print the calibration sheet, hold it up "
-              "to a light, measure the gap. +X moves backs right, +Y moves them up (as seen on the back).",
-    "small": "AI-enhanced cards go into the PDF at full quality (400 DPI, no compression). Tick this to store "
+           "0 = cards touch and share cut lines."),
+    "crop": N_("Short lines in the page margin that show exactly where to cut. They sit outside the cards."),
+    "offset": N_("If the backs print slightly off, shift them here. Print the calibration sheet, hold it up "
+              "to a light, measure the gap. +X moves backs right, +Y moves them up (as seen on the back)."),
+    "small": N_("AI-enhanced cards go into the PDF at full quality (400 DPI, no compression). Tick this to store "
              "them as high-quality JPEG instead: about a quarter of the file size and it looks the same on paper. "
-             "Useful for emailing the PDF or a print shop's upload limit. Original images aren't affected.",
-    "reverse": "Manual mode only. If, after re-feeding, the backs come out in the wrong order "
-               "(sheet 1's backs on the last sheet), tick this.",
+             "Useful for emailing the PDF or a print shop's upload limit. Original images aren't affected."),
+    "reverse": N_("Manual mode only. If, after re-feeding, the backs come out in the wrong order "
+               "(sheet 1's backs on the last sheet), tick this."),
 }
 
 
@@ -212,7 +213,7 @@ class DiagramWidget(QWidget):
             w = min(r.height() * 0.85 * 0.77, r.width() * 0.32)
             page = QRectF(r.center().x() - w / 2, r.top() + (r.height() - w / 0.77) / 2 - 6, w, w / 0.77)
             _sheet(p, page, 2, 2, False, nums)
-            self._labels(p, page, page, "fronts only", "")
+            self._labels(p, page, page, tr("fronts only"), "")
             return
         left, right = self._two_pages(r)
         _sheet(p, left, 2, 2, False, nums)
@@ -221,10 +222,10 @@ class DiagramWidget(QWidget):
         b = QPointF(right.left() - 6, right.center().y())
         _arrow(p, a, b, bend=30)
         if mode == "duplex":
-            _caption_top(p, r, "the printer flips the sheet for you")
-            self._labels(p, left, right, "front", "back (same sheet)")
+            _caption_top(p, r, tr("the printer flips the sheet for you"))
+            self._labels(p, left, right, tr("front"), tr("back (same sheet)"))
         else:
-            _caption_top(p, r, "re-feed the printed stack flipped over – or glue two sheets")
+            _caption_top(p, r, tr("re-feed the printed stack flipped over – or glue two sheets"))
             self._labels(p, left, right, "…_fronts.pdf", "…_backs.pdf")
 
     def _labels(self, p, left, right, a, b):
@@ -251,16 +252,16 @@ class DiagramWidget(QWidget):
             p.restore()
             _arrow(p, QPointF(left.left() + 4, left.top() - 4), QPointF(left.right() - 4, left.top() - 4),
                    bend=16, color=blue)
-            _caption_top(p, r, "turned over side to side (like a book page)", blue)
+            _caption_top(p, r, tr("turned over side to side (like a book page)"), blue)
         else:
             p.drawLine(QPointF(left.left() - 6, left.center().y()), QPointF(left.right() + 6, left.center().y()))
             p.restore()
             x = left.left() - 10
             _arrow(p, QPointF(x, left.top() + 4), QPointF(x, left.bottom() - 4), bend=0, color=blue)
-            _caption_top(p, r, "turned over end over end (like a notepad)", blue)
+            _caption_top(p, r, tr("turned over end over end (like a notepad)"), blue)
         _arrow(p, QPointF(left.right() + 6, left.center().y()), QPointF(right.left() - 6, right.center().y()),
                bend=30)
-        self._labels(p, left, right, "front", "what you see on the back")
+        self._labels(p, left, right, tr("front"), tr("what you see on the back"))
 
     def _draw_back(self, p, r):
         h = r.height() * 0.9
@@ -282,7 +283,7 @@ class DiagramWidget(QWidget):
         _small(p)
         top = r.top() + 10
         bar_max = r.width() - 190
-        for i, (label, mb, chosen) in enumerate((("Full quality", full, not on), ("Smaller PDF", small, on))):
+        for i, (label, mb, chosen) in enumerate(((tr("Full quality"), full, not on), (tr("Smaller PDF"), small, on))):
             y = top + i * 46
             p.setPen(QColor("#e8eaed" if chosen else MUTED))
             p.drawText(QRectF(r.left(), y, 110, 24), Qt.AlignVCenter, label)
@@ -291,8 +292,8 @@ class DiagramWidget(QWidget):
             p.drawText(QRectF(r.left() + 122 + w, y, 90, 24), Qt.AlignVCenter, f"≈ {_mb(mb)}")
         p.setPen(QColor(MUTED))
         p.drawText(QRectF(r.left(), top + 100, r.width(), 40), Qt.TextWordWrap,
-                   "Estimated size of the AI-enhanced cards in this PDF (each card is stored once, "
-                   "however many copies you print).")
+                   tr("Estimated size of the AI-enhanced cards in this PDF (each card is stored once, "
+                   "however many copies you print)."))
 
     def _draw_bleed(self, p, r):
         bleed = float(self.state.get("bleed", 0))
@@ -310,12 +311,12 @@ class DiagramWidget(QWidget):
         p.save()
         _small(p, 8)
         p.setPen(QColor(INK))
-        p.drawText(QRectF(cut.left(), cut.top() - 16 - ext, cut.width(), 14), Qt.AlignHCenter, "cut line")
+        p.drawText(QRectF(cut.left(), cut.top() - 16 - ext, cut.width(), 14), Qt.AlignHCenter, tr("cut line"))
         p.restore()
         _small(p)
         p.setPen(QColor("#e8eaed"))
-        txt = (f"{bleed:g} mm of edge colour past the cut line" if bleed
-               else "No bleed: an off cut shows a white sliver")
+        txt = (tr("{mm} mm of edge colour past the cut line", mm=f"{bleed:g}") if bleed
+               else tr("No bleed: an off cut shows a white sliver"))
         p.drawText(QRectF(r.left(), r.bottom() - 2, r.width(), 18), Qt.AlignHCenter, txt)
 
     def _draw_gap(self, p, r):
@@ -337,7 +338,7 @@ class DiagramWidget(QWidget):
         _small(p)
         p.setPen(QColor("#e8eaed"))
         p.drawText(QRectF(r.left(), r.bottom() - 2, r.width(), 18), Qt.AlignHCenter,
-                   f"{gap:g} mm of white space between cards" if gap else "No spacing: neighbours share one cut")
+                   tr("{mm} mm of white space between cards", mm=f"{gap:g}") if gap else tr("No spacing: neighbours share one cut"))
         p.restore()
 
     def _draw_crop(self, p, r):
@@ -376,13 +377,13 @@ class DiagramWidget(QWidget):
         _small(p)
         p.setPen(QColor("#e8eaed"))
         p.drawText(QRectF(r.left(), r.bottom() - 2, r.width(), 18), Qt.AlignHCenter,
-                   f"dashed = normal position · red = shifted X {dx:+g} mm, Y {dy:+g} mm")
+                   tr("dashed = normal position · red = shifted X {dx} mm, Y {dy} mm", dx=f"{dx:+g}", dy=f"{dy:+g}"))
         p.restore()
 
     def _draw_reverse(self, p, r):
         on = self.state.get("reverse", False)
-        for k, (title, order) in enumerate((("fronts printed", ["1", "2", "3"]),
-                                            ("backs printed", ["3", "2", "1"] if on else ["1", "2", "3"]))):
+        for k, (title, order) in enumerate(((tr("fronts printed"), ["1", "2", "3"]),
+                                            (tr("backs printed"), ["3", "2", "1"] if on else ["1", "2", "3"]))):
             x = r.left() + r.width() * (0.18 + k * 0.42)
             for i, n in enumerate(order):
                 rect = QRectF(x + i * 12, r.top() + 6 + i * 12, r.width() * 0.2, r.height() * 0.6)
@@ -501,7 +502,7 @@ class PrintDialog(QDialog):
                  enhanced: dict[str, Path] | None = None):
         super().__init__(parent)
         self.enhanced = enhanced or {}
-        self.setWindowTitle("Start printing")
+        self.setWindowTitle(tr("Start printing"))
         self.resize(1100, 720)
         self.selections, self.images, self.prefs = selections, images, dict(prefs)
         self._thumbs: dict[str, QPixmap] = {}
@@ -513,17 +514,17 @@ class PrintDialog(QDialog):
         right = QVBoxLayout()
         outer.addLayout(right, 1)
 
-        box = QGroupBox("Print settings")
+        box = QGroupBox(tr("Print settings"))
         form = QFormLayout(box)
         self.paper = QComboBox()
         for k, (label, _) in config.PAPER_SIZES.items():
-            self.paper.addItem(label, k)
+            self.paper.addItem(tr(label), k)
         self.mode = QComboBox()
         for k, label in MODES:
-            self.mode.addItem(label, k)
+            self.mode.addItem(tr(label), k)
         self.flip = QComboBox()
         for k, label in FLIPS:
-            self.flip.addItem(label, k)
+            self.flip.addItem(tr(label), k)
         self.custom_back = Path(prefs["custom_back"]) if prefs.get("custom_back") else None
         self.use_custom = False
         backw = QWidget()
@@ -531,10 +532,10 @@ class PrintDialog(QDialog):
         bl.setContentsMargins(0, 0, 0, 0)
         self.back_label = QLineEdit()
         self.back_label.setReadOnly(True)
-        self.back_browse = QPushButton("Browse…")
-        self.back_browse.setToolTip("Use your own image for the card backs (e.g. a scan of your card back)")
-        self.back_default = QPushButton("Default")
-        self.back_default.setToolTip("Go back to the default red hex placeholder")
+        self.back_browse = QPushButton(tr("Browse…"))
+        self.back_browse.setToolTip(tr("Use your own image for the card backs (e.g. a scan of your card back)"))
+        self.back_default = QPushButton(tr("Default"))
+        self.back_default.setToolTip(tr("Go back to the default red hex placeholder"))
         bl.addWidget(self.back_label, 1)
         bl.addWidget(self.back_browse)
         bl.addWidget(self.back_default)
@@ -563,8 +564,8 @@ class PrintDialog(QDialog):
             off.addWidget(QLabel(lab))
             off.addWidget(sp)
         off.addStretch()
-        self.crop = QCheckBox("Crop marks")
-        self.reverse = QCheckBox("Reverse back page order")
+        self.crop = QCheckBox(tr("Crop marks"))
+        self.reverse = QCheckBox(tr("Reverse back page order"))
         checks = QWidget()
         cl = QHBoxLayout(checks)
         cl.setContentsMargins(0, 0, 0, 0)
@@ -573,7 +574,7 @@ class PrintDialog(QDialog):
         cl.addWidget(self.reverse)
         # Smaller PDF: only offered when the PDF would contain full-quality AI-enhanced images
         # (space-saving copies are already JPEG; originals are small anyway)
-        self.small_pdf = QCheckBox("Smaller PDF")
+        self.small_pdf = QCheckBox(tr("Smaller PDF"))
         sel_codes = {c.code for sel in selections.values() for c, _ in sel}
         self.ai_count = (len(sel_codes & set(self.enhanced)), len(sel_codes))
         self.small_applies = any(self.enhanced[c].suffix.lower() not in (".jpg", ".jpeg")
@@ -582,9 +583,9 @@ class PrintDialog(QDialog):
         cl.addWidget(self.small_pdf)
         self.small_pdf.setVisible(self.small_applies)
         cl.addStretch()
-        rows = [("Paper", self.paper, "paper"), ("Mode", self.mode, "mode"), ("Flip", self.flip, "flip"), ("Back", self.back, "back"),
-                ("Bleed", self.bleed, "bleed"), ("Card spacing", self.gap, "gap"),
-                ("Back offset", offw, "offset"), ("", checks, None)]
+        rows = [(tr("Paper"), self.paper, "paper"), (tr("Mode"), self.mode, "mode"), (tr("Flip"), self.flip, "flip"), (tr("Back"), self.back, "back"),
+                (tr("Bleed"), self.bleed, "bleed"), (tr("Card spacing"), self.gap, "gap"),
+                (tr("Back offset"), offw, "offset"), ("", checks, None)]
         self._topic_of = {}
         for label, w, topic in rows:
             form.addRow(label, w)
@@ -604,10 +605,10 @@ class PrintDialog(QDialog):
         left.addWidget(self.caption)
 
         head = QHBoxLayout()
-        head.addWidget(QLabel("Preview"))
+        head.addWidget(QLabel(tr("Preview")))
         self.which = QComboBox()
         for t in selections:
-            self.which.addItem(config.CARD_TYPES[t].label, t)
+            self.which.addItem(tr(config.CARD_TYPES[t].label), t)
         self.which.setVisible(len(selections) > 1)
         head.addWidget(self.which)
         head.addStretch()
@@ -616,23 +617,23 @@ class PrintDialog(QDialog):
         head.addWidget(self.info)
         right.addLayout(head)
         pv = QHBoxLayout()
-        self.pv_front = SheetPreview("Sheet 1 – front")
-        self.pv_back = SheetPreview("Sheet 1 – back")
+        self.pv_front = SheetPreview(tr("Sheet 1 – front"))
+        self.pv_back = SheetPreview(tr("Sheet 1 – back"))
         pv.addWidget(self.pv_front)
         pv.addWidget(self.pv_back)
         right.addLayout(pv, 1)
-        hint = QLabel("Print at 100% / Actual size – turn off “Fit to page”.")
+        hint = QLabel(tr("Print at 100% / Actual size – turn off “Fit to page”."))
         hint.setObjectName("muted")
         right.addWidget(hint)
 
         btns = QHBoxLayout()
-        cal = QPushButton("Calibration sheet…")
-        cal.setToolTip("Test front/back alignment with a 2-page sheet before using cardstock")
+        cal = QPushButton(tr("Calibration sheet…"))
+        cal.setToolTip(tr("Test front/back alignment with a 2-page sheet before using cardstock"))
         cal.clicked.connect(self._calibration)
-        cancel = QPushButton("Cancel")
+        cancel = QPushButton(tr("Cancel"))
         cancel.clicked.connect(self.reject)
         n = len(selections)
-        self.save = QPushButton("Save PDF…" if n == 1 else f"Save {n} PDFs…")
+        self.save = QPushButton(tr("Save PDF…") if n == 1 else tr("Save {n} PDFs…", n=n))
         self.save.setObjectName("accent")
         self.save.setDefault(True)
         self.save.clicked.connect(self.accept)
@@ -732,8 +733,8 @@ class PrintDialog(QDialog):
         state = self._state()
         self.diagram.show_topic(topic, state)
         cap = CAPTIONS[topic]
-        self.caption.setText(cap[state["mode"]] if topic == "mode" else
-                             cap[state["flip"]] if topic == "flip" else cap)
+        self.caption.setText(tr(cap[state["mode"]] if topic == "mode" else
+                                cap[state["flip"]] if topic == "flip" else cap))
 
     def _state(self) -> dict:
         t = self.which.currentData() or next(iter(self.selections))
@@ -749,13 +750,13 @@ class PrintDialog(QDialog):
             self.back_label.setText(self.custom_back.name)
             self.back_label.setToolTip(str(self.custom_back))
         else:
-            self.back_label.setText("Default – red hex placeholder")
-            self.back_label.setToolTip("Original placeholder art built into the app")
+            self.back_label.setText(tr("Default – red hex placeholder"))
+            self.back_label.setToolTip(tr("Original placeholder art built into the app"))
         self.back_default.setVisible(self.use_custom)
 
     def _browse_back(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Choose back image", str(self.custom_back or ""),
-                                              "Images (*.png *.jpg *.jpeg *.webp)")
+        path, _ = QFileDialog.getOpenFileName(self, tr("Choose back image"), str(self.custom_back or ""),
+                                              tr("Images (*.png *.jpg *.jpeg *.webp)"))
         if path:
             self.custom_back, self.use_custom = Path(path), True
             self._show_back()
@@ -811,8 +812,8 @@ class PrintDialog(QDialog):
             self.flip.setCurrentIndex(self.flip.findData("long"))
             self.flip.blockSignals(False)
         self.flip.setEnabled(mode == "split")
-        self.flip.setToolTip("Duplex printing: keep your printer on “flip on long edge”." if duplex else
-                             "Fronts only: nothing is printed on the back." if mode == "single" else "")
+        self.flip.setToolTip(tr("Duplex printing: keep your printer on “flip on long edge”.") if duplex else
+                             tr("Fronts only: nothing is printed on the back.") if mode == "single" else "")
         t = self.which.currentData() or next(iter(self.selections))
         s = self.settings(t)
         fronts = [self.enhanced.get(c.code) or self.images.get(c.code) for c, q in self.selections[t]
@@ -828,15 +829,18 @@ class PrintDialog(QDialog):
         first = [self._thumb(pth) for pth in fronts[:g.per_page]]
         self.pv_front.set_data(g, first, crop=s.crop_marks)
         if s.mode == "single":
-            self.pv_back.set_data(None, [], empty_text="Fronts only – nothing printed on the back")
+            self.pv_back.set_data(None, [], empty_text=tr("Fronts only – nothing printed on the back"))
         else:
             bp = self._back_pixmap(s)
             self.pv_back.set_data(g, [bp] * len(first), back=True, offset=s.back_offset, flip=s.flip,
                                   crop=s.crop_marks, images_include_bleed=s.back is None)
         sheets = service.sheets_needed(s, len(fronts))
-        self.info.setText(f"{config.paper_label(s.paper)} · {len(fronts)} card{'s' * (len(fronts) != 1)} · {g.per_page} per sheet · {sheets} sheet{'s' * (sheets != 1)}"
-                          f"{' · cards rotated to fit' if g.rotated else ''}"
-                          + (f" · AI-enhanced: {self.ai_count[0]} of {self.ai_count[1]}" if self.ai_count[0] else ""))
+        self.info.setText(tr("{paper} · {n} card{s} · {per} per sheet · {sheets} sheet{ss}",
+                             paper=tr(config.paper_label(s.paper)), n=len(fronts), s="s" * (len(fronts) != 1),
+                             per=g.per_page, sheets=sheets, ss="s" * (sheets != 1))
+                          + (tr(" · cards rotated to fit") if g.rotated else "")
+                          + (tr(" · AI-enhanced: {n} of {total}", n=self.ai_count[0], total=self.ai_count[1])
+                             if self.ai_count[0] else ""))
         self.diagram.pdf_mb = self._pdf_estimate()
         self.diagram.back_pixmap = self._back_pixmap(s) if s.mode != "single" else None
         self._topic(getattr(self, "_current_topic", "mode"))

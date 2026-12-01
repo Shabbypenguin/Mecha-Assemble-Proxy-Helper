@@ -70,7 +70,7 @@ def _peek(cache, url: str) -> tuple[int, str, bytes]:
 
 def _check_details(cache, ctype: config.CardType, card: scraper.Card) -> str | None:
     try:
-        d = scraper.parse_modal(cache.get_text(scraper.modal_url(ctype, card.code)))
+        d = scraper.parse_modal(cache.get_text(scraper.modal_url(ctype, card.code, cache.site_base)))
     except Exception as exc:  # noqa: BLE001 - every failure becomes a report line
         return f"{ctype.key} {card.code}: card details didn't load or parse ({_short(exc)})"
     if not isinstance(d.get("traits"), list):
@@ -112,7 +112,7 @@ def _check_cards(cache, ctype: config.CardType, result: Result, log) -> None:
 
 def _check_scenarios(cache, result: Result, log) -> None:
     try:
-        scs = scenarios.parse_list(cache.get_text(urljoin(config.SITE_BASE, scenarios.LIST_PATH)))
+        scs = scenarios.parse_list(cache.get_text(urljoin(cache.site_base, scenarios.LIST_PATH)), cache.site_base)
     except Exception as exc:  # noqa: BLE001
         result.problems.append(f"scenarios: list page didn't load ({_short(exc)})")
         return
@@ -136,7 +136,7 @@ def _check_scenarios(cache, result: Result, log) -> None:
 
 def _check_rules(cache, result: Result, log) -> None:
     try:
-        docs = rulesdocs.parse_list(cache.get_text(urljoin(config.SITE_BASE, rulesdocs.LIST_PATH)))
+        docs = rulesdocs.parse_list(cache.get_text(urljoin(cache.site_base, rulesdocs.LIST_PATH)), cache.site_base)
     except Exception as exc:  # noqa: BLE001
         result.problems.append(f"rules: list page didn't load ({_short(exc)})")
         return
@@ -160,7 +160,7 @@ def _check_rules(cache, result: Result, log) -> None:
 
 def _check_maps(cache, result: Result, log) -> None:
     try:
-        listed = maps.parse_list(cache.get_text(urljoin(config.SITE_BASE, maps.LIST_PATH)))
+        listed = maps.parse_list(cache.get_text(urljoin(cache.site_base, maps.LIST_PATH)), cache.site_base)
     except Exception as exc:  # noqa: BLE001
         result.problems.append(f"maps: list page didn't load ({_short(exc)})")
         return
@@ -169,8 +169,9 @@ def _check_maps(cache, result: Result, log) -> None:
         return
     result.counts["maps"] = len(listed)
     log(f"maps: {len(listed)} listed")
+    papers = getattr(getattr(cache, "language", None), "papers", tuple(config.PAPER_SIZES))
     for m in listed:
-        missing = [config.paper_label(p) for p in config.PAPER_SIZES if p not in m.files]
+        missing = [config.paper_label(p) for p in papers if p not in m.files]
         if missing:
             result.problems.append(f"map {m.title}: no {' or '.join(missing)} version found")
         for f in m.files.values():
@@ -205,6 +206,42 @@ def run(cache, baseline: dict | None = None, log=print) -> Result:
     _check_maps(cache, result, log)
     _check_drops(result)
     return result
+
+
+def _watch_site(home, name: str, base: str, result: Result, log) -> None:
+    """A regional site we don't support yet: say so once it has a readable unit list."""
+    from .cache import Cache
+    cache = Cache(home, log=lambda m: None)
+    cache.site_base = base
+    try:
+        cards = scraper.scrape_type(cache, config.CARD_TYPES["unit"], log=lambda m: None)
+    except Exception:  # noqa: BLE001 - not there yet is the normal case
+        log(f"{name}: no card list yet")
+        return
+    if cards:
+        result.problems.append(f"{name}: Bandai's site now lists {len(cards)} unit cards ({base}) - "
+                               "this language can be added to the app")
+    else:
+        log(f"{name}: card list is empty")
+
+
+def run_all(home, baseline: dict | None = None, log=print) -> Result:
+    """Every supported card language (counts of other languages prefixed "ja:" etc.) plus the watched sites."""
+    from .cache import Cache
+    baseline = baseline or {}
+    total = Result(baseline={k: v for k, v in baseline.items() if isinstance(v, int)},
+                   checked_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
+    for key, lang in config.LANGUAGES.items():
+        prefix = "" if lang.english else f"{key}:"
+        log(f"--- {lang.label} ---")
+        own = {k[len(prefix):]: v for k, v in baseline.items()
+               if (k.startswith(prefix) if prefix else ":" not in k)}
+        part = run(Cache(home, log=lambda m: None, lang=key), own, log=log)
+        total.problems += [f"{prefix}{p}" if prefix else p for p in part.problems]
+        total.counts.update({prefix + k: v for k, v in part.counts.items()})
+    for name, base in config.WATCHED_SITES.items():
+        _watch_site(home, name, base, total, log)
+    return total
 
 
 def load_baseline(path: Path | None) -> dict:

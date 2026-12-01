@@ -48,8 +48,17 @@ class Cache:
     """home/cards holds the downloaded images; home/.cache holds everything else."""
 
     def __init__(self, home: Path | None = None, session: requests.Session | None = None,
-                 delay_s: float = config.REQUEST_DELAY_S, log=print):
-        self.root = Path(home) if home else app_home()
+                 delay_s: float = config.REQUEST_DELAY_S, log=print, lang: str = config.DEFAULT_LANGUAGE):
+        # English lives in the app folder itself (as it always has); other languages get their own
+        # folder under languages/, so cards, scenarios, maps and rules never mix. Settings, the AI
+        # engine and saved PDFs are shared.
+        self.home = Path(home) if home else app_home()
+        self.language = config.language(lang)
+        self.lang = self.language.key
+        self.site_base = self.language.site_base
+        self.root = self.home if self.language.key == config.DEFAULT_LANGUAGE else self.home / "languages" / self.lang
+        self.shared_meta_dir = self.home / ".cache"
+        self.output_dir = self.home / "output"
         self.images_dir = self.root / "cards"
         self.meta_dir = self.root / ".cache"
         self.processed_dir = self.meta_dir / "processed"

@@ -21,10 +21,10 @@ StepFn = Callable[[str, str, int, int], None]  # (label, status, done, total)
 LogFn = Callable[[str], None]
 
 
-def open_cache(home: str | Path | None = None, log: LogFn = print) -> Cache:
+def open_cache(home: str | Path | None = None, log: LogFn = print, lang: str = config.DEFAULT_LANGUAGE) -> Cache:
     root = app_home(str(home) if home else None)
     migrate_legacy(root, log=log)
-    return Cache(root, log=log)
+    return Cache(root, log=log, lang=lang)
 
 
 def load_or_build_manifest(cache: Cache, types: list[str], offline: bool, log: LogFn = print) -> dict:

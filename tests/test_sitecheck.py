@@ -156,7 +156,7 @@ def test_cli_baseline_roundtrip(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr("mecha_proxy.cache.requests.Session", lambda: _Sess(routes))
     monkeypatch.setattr(Cache, "_throttle", lambda self: None)
     home, counts, md = tmp_path / "home", tmp_path / "c" / "counts.json", tmp_path / "report.md"
-    args = ["--home", str(home), "site-check", "--baseline", str(counts), "--save-counts", str(counts),
+    args = ["--home", str(home), "--lang", "en", "site-check", "--baseline", str(counts), "--save-counts", str(counts),
             "--report", str(md)]
     assert cli.main(args) == 0  # first run: no baseline yet
     assert json.loads(counts.read_text())["counts"]["unit"] == 3
@@ -166,3 +166,43 @@ def test_cli_baseline_roundtrip(tmp_path, monkeypatch, capsys):
     assert cli.main(args) == 1
     assert "count dropped from 30 to 3" in md.read_text()
     assert json.loads(counts.read_text())["counts"] == {"tactics": 30}
+
+
+def _all_languages(routes: dict, chinese: bool = False) -> dict:
+    """The same fake site served under every supported language's address (the layouts are the same)."""
+    out = dict(routes)
+    for lang in config.LANGUAGES.values():
+        if not lang.english:
+            out.update({lang.site_base + k[len(BASE):]: v for k, v in routes.items() if k.startswith(BASE)})
+    if chinese:
+        cn = config.WATCHED_SITES["zh-CN"]
+        out[cn + UNIT.list_path] = routes[BASE + UNIT.list_path]
+    return out
+
+
+def test_all_languages_prefix_counts_and_watch_chinese(tmp_path, monkeypatch):
+    routes = _all_languages(_site())
+    monkeypatch.setattr("mecha_proxy.cache.requests.Session", lambda: _Sess(routes))
+    monkeypatch.setattr(Cache, "_throttle", lambda self: None)
+    res = sitecheck.run_all(tmp_path / "home", {"tactics": 3, "ja:tactics": 30}, log=_quiet)
+    assert res.counts["unit"] == 3 and res.counts["ja:unit"] == 3
+    assert res.problems == ["ja:tactics: count dropped from 30 to 3 since the last good check "
+                            "(part of the list may no longer be read)"]
+    routes.update(_all_languages(_site(), chinese=True))
+    res = sitecheck.run_all(tmp_path / "home", {}, log=_quiet)
+    assert len(res.problems) == 1 and res.problems[0].startswith("zh-CN: Bandai's site now lists 3 unit cards")
+
+
+def test_a4_only_language_does_not_expect_letter_maps(tmp_path, monkeypatch):
+    routes = _all_languages(_site())
+    listed = maps.parse_list(routes[BASE + maps.LIST_PATH])
+    for m in listed:
+        m.files.pop("letter", None)  # as on the Japanese site
+    monkeypatch.setattr(maps, "parse_list", lambda html, base=None: listed)
+    found = {}
+    for lang in ("en", "ja"):
+        cache = Cache(tmp_path / "home", session=_Sess(routes), delay_s=0, log=lambda *a: None, lang=lang)
+        res = sitecheck.Result()
+        sitecheck._check_maps(cache, res, _quiet)
+        found[lang] = [p for p in res.problems if "version found" in p]
+    assert found["en"] and found["ja"] == []

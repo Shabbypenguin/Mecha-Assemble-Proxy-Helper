@@ -37,7 +37,7 @@ def _offset(text: str) -> tuple[float, float]:
 
 
 def _open_cache(args) -> Cache:
-    return service.open_cache(args.home)
+    return service.open_cache(args.home, lang=getattr(args, "lang", None) or config.DEFAULT_LANGUAGE)
 
 
 def _manifest(cache: Cache, types: list[str], offline: bool) -> dict:
@@ -169,7 +169,7 @@ def cmd_build(args) -> int:
     if not found:
         return 1
     settings = _settings(args)
-    out = Path(args.output) if args.output else service.default_output(cache.root / "output", [args.type])
+    out = Path(args.output) if args.output else service.default_output(cache.output_dir, [args.type])
     written = service.make_pdf(cache, selection, found, settings, out)
     if not args.offline:
         s = cache.stats
@@ -262,7 +262,7 @@ def cmd_scenarios(args) -> int:
     picks = [(sc, p) for sc, p in picks if p]
     if not picks:
         sys.exit("no downloaded scenarios match (see 'mecha-proxy scenarios list')")
-    out = Path(args.out) if args.out else (cache.root / "output" /
+    out = Path(args.out) if args.out else (cache.output_dir /
                                            f"Mecha-Assemble-Proxy-Helper_{date.today().isoformat()}_scenarios.pdf")
     path, notes = scenarios.build_pdf([p for _, p in picks], out, goal_cards=args.goal_cards, log=print,
                                       paper=args.paper)
@@ -275,7 +275,7 @@ def cmd_scenarios(args) -> int:
 def cmd_ai(args) -> int:
     from . import enhance
     cache = _open_cache(args)
-    tools = enhance.Tools(cache.meta_dir)
+    tools = enhance.Tools(cache.shared_meta_dir)
     if args.action == "status":
         store = service.open_store(cache)
         print(f"AI tools: {'installed' if tools.installed() else 'not installed'} ({tools.dir})")
@@ -307,7 +307,7 @@ def cmd_ai(args) -> int:
 def cmd_enhance(args) -> int:
     from . import enhance
     cache = _open_cache(args)
-    tools = enhance.Tools(cache.meta_dir)
+    tools = enhance.Tools(cache.shared_meta_dir)
     if not tools.installed(args.preset):
         sys.exit(f"AI tools for preset '{args.preset}' aren't installed: run 'mecha-proxy ai install "
                  f"--preset {args.preset}' first")
@@ -384,7 +384,7 @@ def cmd_rules(args) -> int:
         return 0
     layout = "booklet" if args.booklet else "pages"
     slug = "".join(ch if ch.isalnum() else "-" for ch in hits[0].title.lower()).strip("-")
-    out = Path(args.out) if args.out else (cache.root / "output" / f"Mecha-Assemble-Proxy-Helper_"
+    out = Path(args.out) if args.out else (cache.output_dir / f"Mecha-Assemble-Proxy-Helper_"
                                            f"{date.today().isoformat()}_{slug}{'-booklet' * args.booklet}.pdf")
     path, info = rulesdocs.build_pdf(src, out, paper=args.paper, layout=layout, log=print,
                                      mode="manual" if args.manual else "duplex", reverse=args.reverse, guide=not args.no_guide)
@@ -436,9 +436,11 @@ def cmd_debug_info(args) -> int:
 
 def cmd_site_check(args) -> int:
     from . import sitecheck
-    cache = _open_cache(args)
     baseline = sitecheck.load_baseline(Path(args.baseline) if args.baseline else None)
-    result = sitecheck.run(cache, baseline, log=print)
+    if args.lang:
+        result = sitecheck.run(_open_cache(args), baseline, log=print)
+    else:
+        result = sitecheck.run_all(args.home, baseline, log=print)
     for problem in result.problems:
         print("PROBLEM:", problem)
     if args.report:
@@ -475,6 +477,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="mecha-proxy", description="Print replacement cards at home.")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     p.add_argument("--home", help=f"folder for cards/ and .cache/ (default: {app_home()})")
+    p.add_argument("--lang", choices=list(config.LANGUAGES), default=None,
+                   help="card language: which of Bandai's sites to use (default: en; "
+                        "site-check without it checks every language)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     ai = sub.add_parser("ai", help="optional AI enhancement tools: status / install / remove")

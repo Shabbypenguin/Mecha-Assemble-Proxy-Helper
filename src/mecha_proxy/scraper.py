@@ -119,7 +119,7 @@ def page_count(html: str) -> int:
 
 
 def scrape_type(cache, ctype: CardType, log=print) -> list[Card]:
-    first_url = urljoin(config.SITE_BASE, ctype.list_path)
+    first_url = urljoin(getattr(cache, "site_base", config.SITE_BASE), ctype.list_path)
     html = cache.get_text(first_url)
     pages = page_count(html)
     cards = parse_card_list(html, ctype, first_url)
@@ -138,10 +138,10 @@ def scrape_type(cache, ctype: CardType, log=print) -> list[Card]:
     return sorted(unique, key=lambda c: c.code)
 
 
-def modal_url(ctype: CardType, code: str) -> str:
+def modal_url(ctype: CardType, code: str, base: str = config.SITE_BASE) -> str:
     folder = ctype.list_path.split("/")[0]
     extra = "&view=card" if ctype.front_variant else ""
-    return urljoin(config.SITE_BASE, f"{folder}/modal.php?cardid={code}{extra}&modal=true")
+    return urljoin(base, f"{folder}/modal.php?cardid={code}{extra}&modal=true")
 
 
 # Details that matter for play; "where" (which products include the card) can grow with
@@ -196,7 +196,7 @@ def build_manifest(cache, types: list[str], log=print, details: bool = True,
             for i, c in enumerate(todo, 1):
                 old = c.details
                 try:
-                    new = parse_modal(cache.get_text(modal_url(ctype, c.code)))
+                    new = parse_modal(cache.get_text(modal_url(ctype, c.code, getattr(cache, "site_base", config.SITE_BASE))))
                     status = "details"
                 except Exception as exc:  # noqa: BLE001 - details are optional; keep going
                     new, status = None, f"details unavailable ({exc.__class__.__name__})"
@@ -226,7 +226,7 @@ def build_manifest(cache, types: list[str], log=print, details: bool = True,
         log(f"{c.label} was updated by Bandai: {', '.join(FIELD_LABELS[f] for f in fields)}")
     manifest["last_changed"] = sorted(pending)  # what this run found (for the after-update banner)
     manifest["updated_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    manifest["source"] = config.SITE_BASE
+    manifest["source"] = getattr(cache, "site_base", config.SITE_BASE)
     return manifest
 
 

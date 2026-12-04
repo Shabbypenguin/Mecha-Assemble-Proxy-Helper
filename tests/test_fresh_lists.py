@@ -113,3 +113,40 @@ def test_one_time_cleanup_of_false_flags(tmp_path):
     cache.save_manifest(m)
     assert sorted(cache.load_manifest()["changes"]) == ["a", "c"]  # cleanup ran once only
     assert json.loads(cache.manifest_path.read_text())["changes_checked"] is True
+
+
+# ---- print side comes from the card details page (DX01 Reinforcement tokens are two-sided) ----
+def _modal(img: str) -> str:
+    return (f'<div class="pg-cardmodal"><div class="p-cardmodal__imgWrap"><img class="u-viewCard is-view" '
+            f'src="{img}"><img class="u-viewUnit" src="https://global.bandai-hobby.net/x/img_unit_x.webp"></div>'
+            '<p class="p-cardmodal__name p-cardmodal__info">Ball <span class="p-cardmodal__num">RB-79</span></p>'
+            '<div class="p-cardmodal_statusHp"><p class="p-cardmodal__info-txt">5</p></div></div>')
+
+
+def test_print_side_follows_the_details_page():
+    base = config.SITE_BASE + "images/othercard/card/"
+    two_sided = scraper.Card("dx01-u05a", "other", "dx01", "Ball", base + "img_card_dx01-u05a_en.webp",
+                             base + "img_card_dx01-u05a_en.webp")
+    two_sided.details = scraper.parse_modal(_modal(base + "img_card_front_dx01-u05a_en.webp"))
+    assert scraper.print_image_for(two_sided).endswith("img_card_front_dx01-u05a_en.webp")
+    one_sided = scraper.Card("ex02-u01a", "other", "ex02", "BIT", base + "img_card_ex02-u01a_en.webp",
+                             base + "img_card_ex02-u01a_en.webp")
+    one_sided.details = scraper.parse_modal(_modal(base + "img_card_ex02-u01a_en.webp"))
+    assert scraper.print_image_for(one_sided) == one_sided.print_image
+    one_sided.details = {}  # no details yet: the list-page guess stays
+    assert scraper.print_image_for(one_sided) == one_sided.print_image
+    one_sided.details = {"card_image": "https://elsewhere.example/img_card_x.webp"}  # never another site
+    assert scraper.print_image_for(one_sided) == one_sided.print_image
+
+
+def test_card_codes_with_letters():
+    """DX01: Zeong Head (dx01-u09a) is on the unit list; Fusion Charges (dx01-a01) on the token list."""
+    import re
+    unit, tactics, other = (config.CARD_TYPES[k].code_pattern for k in ("unit", "tactics", "other"))
+    for code in ("st01-u01", "dx01-u09a"):
+        assert re.match(unit, code)
+    for code in ("ex02-u01a", "dx01-u05a", "dx01-a01"):
+        assert re.match(other, code)
+    for code in ("st01-u01", "dx01-t18"):  # plain units and tactics never land on the token list
+        assert not re.match(other, code)
+    assert re.match(tactics, "dx01-t36") and not re.match(tactics, "dx01-a01")

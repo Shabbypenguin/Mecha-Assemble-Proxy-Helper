@@ -378,7 +378,8 @@ def test_manifest_fetches_details_once(tmp_path):
     base = config.SITE_BASE
     routes = {base + UNIT.list_path: (FIX / "unitlist.html").read_text()}
     for code in ("ex02-u03", "st01-u01", "ex01-u01"):
-        routes[scraper.modal_url(UNIT, code)] = (FIX / "modal_unit.html").read_text()
+        routes[scraper.modal_url(UNIT, code)] = (FIX / "modal_unit.html").read_text().replace(
+            "img_card_front_ex02-u02_", f"img_card_front_{code}_")
     sess = FakeSession(routes)
     cache = Cache(tmp_path, session=sess, delay_s=0, log=lambda *a: None)
     m = scraper.build_manifest(cache, ["unit"], log=lambda *a: None)

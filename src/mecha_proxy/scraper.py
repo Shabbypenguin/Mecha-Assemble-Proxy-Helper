@@ -247,6 +247,8 @@ def build_manifest(cache, types: list[str], log=print, details: bool = True,
                     c.details = new
                 if on_step:
                     on_step(c.label, status, i, len(todo))
+        for c in cards:
+            c.print_image = print_image_for(c)
         manifest["cards"][key] = [asdict(c) for c in cards]
     if pending and len(pending) > MAX_CHANGE_SHARE * rechecked:
         log(f"warning: {len(pending)} of {rechecked} cards look different – the site layout probably "
@@ -266,6 +268,16 @@ def build_manifest(cache, types: list[str], log=print, details: bool = True,
     manifest["updated_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     manifest["source"] = getattr(cache, "site_base", config.SITE_BASE)
     return manifest
+
+
+def print_image_for(card: Card) -> str:
+    """The side to print: the one Bandai's card details show, else the list-page guess."""
+    shown = (card.details or {}).get("card_image")
+    if shown:
+        url = urljoin(card.list_image, shown)
+        if urlparse(url).netloc == urlparse(card.list_image).netloc:
+            return url
+    return card.print_image
 
 
 def cards_from_manifest(manifest: dict, key: str) -> list[Card]:
@@ -347,6 +359,15 @@ def parse_modal(html: str) -> dict:
     if root is None:
         raise ValueError("no card details on page")
     d: dict = {}
+
+    # the card image Bandai shows here is the printable side: for two-sided cards (units, DX01's
+    # Reinforcement tokens) the stats side (img_card_front_…), otherwise the only side
+    wrap = root.find("p-cardmodal__imgWrap")
+    for img in (wrap.find_all(tag="img") if wrap is not None else []):
+        src = img.attrs.get("src") or ""
+        if "/img_card_" in src:
+            d["card_image"] = src
+            break
 
     name_p = root.find("p-cardmodal__name")
     if name_p is not None:

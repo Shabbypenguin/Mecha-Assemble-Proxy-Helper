@@ -87,7 +87,7 @@ CARD_TYPES: dict[str, CardType] = {
         height_mm=105.25,
         list_path="unitlist/?search=&tag=all&view=card&category=all",
         img_section="unitlist",
-        code_pattern=r"^[a-z]{2}\d{2}-u\d{2,3}$",
+        code_pattern=r"^[a-z]{2}\d{2}-u\d{2,3}[a-z]?$",  # dx01-u09a: Zeong Head, a unit of its own
         front_variant=True,
         size_note="Measured from a real card (148.5 x 105.25 mm); matches image aspect 800x567.",
         label="Unit cards",
@@ -110,7 +110,8 @@ CARD_TYPES: dict[str, CardType] = {
         height_mm=63.0,
         list_path="othercard/?search=&category=all&tag=all",
         img_section="othercard",
-        code_pattern=r"^[a-z]{2}\d{2}-[a-z]\d{2,3}[a-z]$",
+        # tokens: ex02-u01a (a unit's extra card), dx01-a01 (Fusion Charges); not plain units/tactics
+        code_pattern=r"^[a-z]{2}\d{2}-(?:[a-z]\d{2,3}[a-z]|(?![ut])[a-z]\d{2,3})$",
         front_variant=False,
         size_note="Token cards (e.g. remote weapons). Estimated from image aspect 793x567 "
                   "(poker size, landscape). Unconfirmed.",

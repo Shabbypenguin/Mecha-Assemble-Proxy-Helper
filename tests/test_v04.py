@@ -58,6 +58,7 @@ def _site(hp_by_code=None, where="SAMPLE PACK 02"):
     routes = {config.SITE_BASE + UNIT.list_path: (FIX / "unitlist.html").read_text()}
     for code in ("ex02-u03", "st01-u01", "ex01-u01"):
         html = modal.replace('u-text--bold">12<', f'u-text--bold">{hp_by_code.get(code, 12)}<')
+        html = html.replace("img_card_front_ex02-u02_", f"img_card_front_{code}_")  # each card's own image
         routes[scraper.modal_url(UNIT, code)] = html.replace("SAMPLE PACK 02", where)
     for c in scraper.parse_card_list(routes[config.SITE_BASE + UNIT.list_path], UNIT, config.SITE_BASE):
         routes[c.print_image] = webp()

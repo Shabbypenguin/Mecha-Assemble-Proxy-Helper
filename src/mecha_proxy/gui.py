@@ -1125,16 +1125,13 @@ class MainWindow(MapsMixin, RulesMixin, ScenarioMixin, AiMixin, QMainWindow):
         manifest = self.cache.load_manifest() or {}
         self.images = {}
         self.card_tabs["tactics"].filters.set_units(scraper.cards_from_manifest(manifest, "unit"))
-        changes = manifest.get("changes", {})
         for i, (t, tab) in enumerate(self.card_tabs.items()):
             cards = scraper.cards_from_manifest(manifest, t)
-            tab.changes = {c.code: changes[c.code] for c in cards if c.code in changes}
             tab.set_cards(cards)
-            for tile in tab.grid.tiles:
-                tile.set_changed(tab.changes.get(tile.card.code))
             self.images.update({c.code: service.local_image(self.cache, c) for c in cards})
             tab.apply_filter()
             self.tabs.setTabText(i, f"{tr(config.CARD_TYPES[t].label)} ({len(cards)})")
+        self.apply_change_markers(manifest)
         self.cache.save_index()
         self.refresh_enhanced()
         self.reload_scenarios()
@@ -1478,9 +1475,19 @@ class MainWindow(MapsMixin, RulesMixin, ScenarioMixin, AiMixin, QMainWindow):
             written, missing = result
             self.status.setText(tr("Wrote ") + ", ".join(p.name for p in written))
             self.reload_images()
+            self.apply_change_markers()  # reprinted cards lose their "Updated" marker
             self._report_written(written, missing, settings[types[0]])
 
         self._start(work, done, tr("Building PDF…"))
+
+    def apply_change_markers(self, manifest: dict | None = None):
+        """"↻ Updated" on cards Bandai changed in the last 30 days that you haven't printed since."""
+        manifest = manifest if manifest is not None else (self.cache.load_manifest() or {})
+        active = service.active_changes(manifest, service.load_printed(self.cache))
+        for tab in self.card_tabs.values():
+            tab.changes = {c.code: active[c.code] for c in tab.cards if c.code in active}
+            for tile in tab.grid.tiles:
+                tile.set_changed(tab.changes.get(tile.card.code))
 
     def reload_images(self):
         for tab in self.card_tabs.values():

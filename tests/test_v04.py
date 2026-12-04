@@ -139,7 +139,7 @@ class _ApiSession:
     def __init__(self, resp=None, exc=None):
         self.resp, self.exc, self.calls = resp, exc, []
 
-    def get(self, url, timeout=None, headers=None):
+    def get(self, url, timeout=None, headers=None, params=None):
         self.calls.append((url, headers))
         if self.exc:
             raise self.exc

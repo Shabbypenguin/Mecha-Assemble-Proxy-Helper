@@ -118,14 +118,37 @@ def page_count(html: str) -> int:
     return max(nums, default=1)
 
 
+MAX_PAGES = 50  # safety stop (~900 cards per type at Bandai's page size)
+
+
 def scrape_type(cache, ctype: CardType, log=print) -> list[Card]:
+    """Every card of one type, following the list pages until one adds no new cards.
+
+    The pager's page numbers are only a hint (it may not link the last page), so the list is read
+    one page past the last page that still had new cards."""
     first_url = urljoin(getattr(cache, "site_base", config.SITE_BASE), ctype.list_path)
     html = cache.get_text(first_url)
-    pages = page_count(html)
+    hinted = page_count(html)
     cards = parse_card_list(html, ctype, first_url)
-    for n in range(2, pages + 1):
+    pages, n = 1, 2
+    while n <= MAX_PAGES:
         url = f"{first_url}&page_id={n}"
-        cards += parse_card_list(cache.get_text(url), ctype, url)
+        try:
+            found = parse_card_list(cache.get_text(url), ctype, url)
+        except Exception:  # noqa: BLE001 - a page past the end may be an error page
+            if n <= hinted:
+                raise
+            break
+        known = {c.code for c in cards}
+        new = [c for c in found if c.code not in known]
+        if not new:
+            if n <= hinted:
+                log(f"{ctype.key}: page {n} had no new cards")
+                n += 1
+                continue
+            break
+        cards += found
+        pages, n = n, n + 1
     # de-dupe, keep first occurrence
     seen, unique = set(), []
     for c in cards:
@@ -158,8 +181,23 @@ MAX_SHRINK = 0.2            # a card list shrinking by more than this keeps the 
 MIN_FOR_SHRINK_CHECK = 5
 
 
+def _comparable(value):
+    """Card text as compared for "Updated by Bandai": spacing and missing-vs-empty don't count
+    (Dec 2026: Bandai dropped the space after commas on ~10 cards, nothing else changed)."""
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return re.sub(r"\s+", "", value)
+    if isinstance(value, list):
+        return [_comparable(v) for v in value] if value else ""
+    if isinstance(value, dict):
+        return {k: _comparable(v) for k, v in value.items() if _comparable(v) not in ("", [], {})}
+    return value
+
+
 def changed_fields(old: dict, new: dict) -> list[str]:
-    return [f for f in CHANGE_FIELDS if (old or {}).get(f) != (new or {}).get(f)]
+    return [f for f in CHANGE_FIELDS
+            if _comparable((old or {}).get(f)) != _comparable((new or {}).get(f))]
 
 
 def build_manifest(cache, types: list[str], log=print, details: bool = True,

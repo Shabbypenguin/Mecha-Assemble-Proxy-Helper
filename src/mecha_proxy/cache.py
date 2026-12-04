@@ -44,6 +44,23 @@ def atomic_write(path: Path, data: bytes) -> None:
     os.replace(tmp, path)
 
 
+FALSE_CHANGES_FROM = "2026-12-04"  # 1.0.0 flagged Bandai's comma-spacing edit as card changes
+
+
+def _drop_false_changes(manifest: dict) -> dict:
+    """One-time 1.0.1 cleanup: forget "Updated by Bandai" flags 1.0.0 recorded from Dec 4 on.
+
+    Bandai removed the space after commas then, and 1.0.0 counted that as a change. Flags recorded
+    by 1.0.1 or later are kept (the manifest is marked once saved by a newer version)."""
+    if manifest.get("changes_checked") or not isinstance(manifest.get("changes"), dict):
+        return manifest
+    manifest["changes"] = {c: ch for c, ch in manifest["changes"].items()
+                           if ch.get("date", "") < FALSE_CHANGES_FROM}
+    manifest["last_changed"] = [c for c in manifest.get("last_changed", []) if c in manifest["changes"]]
+    manifest["changes_checked"] = True
+    return manifest
+
+
 class Cache:
     """home/cards holds the downloaded images; home/.cache holds everything else."""
 
@@ -96,8 +113,14 @@ class Cache:
         self._last_request = time.monotonic()
 
     def get_text(self, url: str) -> str:
+        """A page as it is on Bandai's server right now.
+
+        Bandai's CDN (CloudFront) can keep serving an old copy of a page for days, per browser name
+        (Dec 2026: the app kept getting the 15-unit list after DX01 added 12 more). A throwaway query
+        parameter makes the CDN fetch the page fresh; pages are small and an update reads ~100."""
         self._throttle()
-        resp = self.session.get(url, timeout=config.TIMEOUT_S)
+        resp = self.session.get(url, params={"_cb": f"{time.time_ns():x}"}, timeout=config.TIMEOUT_S,
+                                headers={"Cache-Control": "no-cache", "Pragma": "no-cache"})
         resp.raise_for_status()
         resp.encoding = resp.encoding or "utf-8"
         return resp.text
@@ -208,7 +231,7 @@ class Cache:
     def load_manifest(self) -> dict | None:
         if not self.manifest_path.exists():
             return None
-        return json.loads(self.manifest_path.read_text(encoding="utf-8"))
+        return _drop_false_changes(json.loads(self.manifest_path.read_text(encoding="utf-8")))
 
     def save_manifest(self, manifest: dict) -> None:
         atomic_write(self.manifest_path, json.dumps(manifest, indent=1).encode())

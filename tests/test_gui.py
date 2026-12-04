@@ -419,6 +419,7 @@ def test_bandai_updates_banner_and_filter(app, home):
     m = cache.load_manifest()
     m["changes"] = {"st01-u01": {"date": "9999-01-01T00:00:00+00:00", "fields": ["hp", "abilities"]},
                     "st01-u02": {"date": "9999-01-01T00:00:00+00:00", "fields": ["traits"]}}
+    m["changes_checked"] = True  # saved by 1.0.1+: no one-time cleanup
     cache.save_manifest(m)
 
     w = gui.MainWindow(str(home))

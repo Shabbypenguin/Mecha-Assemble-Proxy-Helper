@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
 
@@ -112,6 +112,21 @@ def record_printed(cache: Cache, codes) -> None:
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     printed.update({c: now for c in codes})
     atomic_write(_printed_path(cache), json.dumps(printed, indent=1, sort_keys=True).encode("utf-8"))
+
+
+MARKER_DAYS = 30  # "↻ Updated" shows this long after Bandai's change, or until the card is printed again
+
+
+def active_changes(manifest: dict | None, printed: dict[str, str], now: datetime | None = None,
+                   days: int = MARKER_DAYS) -> dict[str, dict]:
+    """The changes that still get an "Updated" marker: newer than `days` and not printed since."""
+    cutoff = ((now or datetime.now(timezone.utc)) - timedelta(days=days)).isoformat(timespec="seconds")
+    out = {}
+    for code, ch in (manifest or {}).get("changes", {}).items():
+        date = ch.get("date", "")
+        if date and date >= cutoff and printed.get(code, "") <= date:
+            out[code] = ch
+    return out
 
 
 def changed_since_printed(manifest: dict | None, printed: dict[str, str]) -> list[str]:

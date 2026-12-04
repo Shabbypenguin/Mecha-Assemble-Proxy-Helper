@@ -37,7 +37,7 @@ class FakeSession:
     def __init__(self, routes):
         self.routes, self.calls, self.headers = routes, [], {}
 
-    def get(self, url, headers=None, timeout=None):
+    def get(self, url, headers=None, timeout=None, params=None):
         headers = headers or {}
         self.calls.append((url, dict(headers)))
         r = self.routes.get(url)
@@ -386,7 +386,7 @@ def test_manifest_fetches_details_once(tmp_path):
     cache.save_manifest(m)
     n = len(sess.calls)
     scraper.build_manifest(cache, ["unit"], log=lambda *a: None)
-    assert len(sess.calls) == n + 1  # only the list page again, no modal re-fetch
+    assert len(sess.calls) == n + 2  # only the list page again (+ the look for a page 2), no modal re-fetch
 
 
 # ---- filters --------------------------------------------------------------------

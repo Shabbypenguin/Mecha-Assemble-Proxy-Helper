@@ -170,15 +170,19 @@ def modal_url(ctype: CardType, code: str, base: str = config.SITE_BASE) -> str:
 # Details that matter for play; "where" (which products include the card) can grow with
 # reprints without the card itself changing.
 CHANGE_FIELDS = ("hp", "vp", "tl", "signature", "traits", "weapons", "abilities",
-                 "effect_type", "effect", "critical", "model_no")
+                 "effect_type", "effect_name", "effect", "critical", "model_no")
 FIELD_LABELS = {"hp": "HP", "vp": "VP", "tl": "TL", "signature": "signature", "traits": "traits",
                 "weapons": "weapons", "abilities": "abilities", "effect_type": "effect type",
-                "effect": "effect text", "critical": "critical", "model_no": "model number"}
+                "effect_name": "effect name", "effect": "effect text", "critical": "critical",
+                "model_no": "model number"}
 # If more than this share of known cards "change" in one update, the site layout most likely
 # changed (our reader got different text, not Bandai): keep the old details, flag nothing.
 MAX_CHANGE_SHARE = 0.5
 MAX_SHRINK = 0.2            # a card list shrinking by more than this keeps the saved cards
 MIN_FOR_SHRINK_CHECK = 5
+DETAILS_PARSER = 2          # bump when parse_modal starts reading fields differently: cards saved by
+                            # an older parser are then refreshed without being called a Bandai change
+EFFECT_TITLES = {"effect", "効果"}   # heading of a tactics card's own effect block (en / ja sites)
 
 
 def _comparable(value):
@@ -211,6 +215,10 @@ def build_manifest(cache, types: list[str], log=print, details: bool = True,
     manifest = cache.load_manifest() or {"cards": {}}
     manifest.pop("kept_previous", None)
     changes = manifest.setdefault("changes", {})
+    # Which parser version produced each saved card's details. A card saved by an older parser is
+    # refreshed without being compared, so a reader fix is never reported as a Bandai change; a
+    # partial refresh or a failed fetch leaves the other cards to migrate next time.
+    parsed_by = manifest.get("parsed_by") or {}
     pending: dict[str, tuple[Card, dict, list[str]]] = {}  # code -> (card, old details, fields)
     rechecked = 0
     for key in types:
@@ -239,12 +247,13 @@ def build_manifest(cache, types: list[str], log=print, details: bool = True,
                 except Exception as exc:  # noqa: BLE001 - details are optional; keep going
                     new, status = None, f"details unavailable ({exc.__class__.__name__})"
                 if new:
-                    if old:
+                    if old and parsed_by.get(c.code) == DETAILS_PARSER:
                         rechecked += 1
                         if fields := changed_fields(old, new):
                             pending[c.code] = (c, old, fields)
                             status = "changed: " + ", ".join(FIELD_LABELS[f] for f in fields)
                     c.details = new
+                    parsed_by[c.code] = DETAILS_PARSER
                 if on_step:
                     on_step(c.label, status, i, len(todo))
         for c in cards:
@@ -264,6 +273,9 @@ def build_manifest(cache, types: list[str], log=print, details: bool = True,
     for code, (c, _, fields) in pending.items():
         changes[code] = {"date": now, "fields": fields}
         log(f"{c.label} was updated by Bandai: {', '.join(FIELD_LABELS[f] for f in fields)}")
+    if refresh_details and details:
+        current = {c["code"] for cards in manifest["cards"].values() for c in cards}
+        manifest["parsed_by"] = {code: v for code, v in parsed_by.items() if code in current}
     manifest["last_changed"] = sorted(pending)  # what this run found (for the after-update banner)
     manifest["updated_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     manifest["source"] = getattr(cache, "site_base", config.SITE_BASE)
@@ -399,18 +411,22 @@ def parse_modal(html: str) -> dict:
     weapons, effect_text = [], None
     for wrap in root.find_all("p-cardmodal__weaponWrap"):
         title = wrap.find(tag="h3")
-        title_txt = title.text() if title is not None else ""
+        title_txt = " ".join((title.text() if title is not None else "").split()).lower()
         crit = wrap.find("p-cardmodal__weapon-Critical")
         crit_txt = _dash_none(crit.find(tag="dd").text()) if crit is not None and crit.find(tag="dd") else ""
         name = wrap.find("p-cardmodal__info-weaponName")
-        if name is not None:
+        if title_txt in EFFECT_TITLES:  # tactics card: the card's own effect text
+            # DX01 tactics cards name their weapon in the same block; the body is the other paragraph
+            body = next((p for p in wrap.find_all("p-cardmodal__info-txt")
+                         if "p-cardmodal__info-weaponName" not in p.classes), None)
+            effect_text = {"effect": _dash_none(body.text()) if body is not None else "", "critical": crit_txt}
+            if name is not None:
+                effect_text["effect_name"] = name.text()
+        elif name is not None:
             eff = wrap.find("p-cardmodal__weapon-effect")
             weapons.append({"name": name.text(),
                             "effect": _dash_none(eff.find(tag="dd").text()) if eff is not None and eff.find(tag="dd") else "",
                             "critical": crit_txt})
-        elif title_txt.lower() == "effect":  # tactics card: the card's own effect text
-            body = wrap.find("p-cardmodal__info-txt")
-            effect_text = {"effect": _dash_none(body.text()) if body is not None else "", "critical": crit_txt}
     if weapons:
         d["weapons"] = weapons
     if effect_text:
@@ -443,8 +459,8 @@ def search_text(card: Card) -> str:
     """Everything searchable about a card, lowercased."""
     d = card.details or {}
     parts = [card.code, card.name, card.set, d.get("model_no", ""), d.get("signature", ""),
-             d.get("effect_type", ""), d.get("effect", ""), d.get("critical", ""),
-             " ".join(d.get("traits", []))]
+             d.get("effect_type", ""), d.get("effect_name", ""), d.get("effect", ""),
+             d.get("critical", ""), " ".join(d.get("traits", []))]
     for w in d.get("weapons", []):
         parts += [w.get("name", ""), w.get("effect", ""), w.get("critical", "")]
     for a in d.get("abilities", []):

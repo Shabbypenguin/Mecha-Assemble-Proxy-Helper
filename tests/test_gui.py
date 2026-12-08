@@ -217,6 +217,13 @@ def test_details_tooltip():
     assert "No details yet" in gui.details_html(Card("x", "unit", "st01", "N", "u", "u"))
 
 
+def test_details_tooltip_shows_the_effect_name():
+    c = Card("dx01-t01", "tactics", "dx01", "Beam Rifle", "t", "t",
+             {"effect_name": "Beam Rifle", "effect": "Make this attack."})
+    tip = gui.details_html(c)
+    assert "<b>Beam Rifle</b>" in tip and "Make this attack." in tip
+
+
 def test_hover_preview_size_capped(app, home):
     from PySide6.QtCore import QPoint
 

@@ -356,6 +356,23 @@ def test_parse_modal_tactics_and_other():
         scraper.parse_modal("<html><body>nothing</body></html>")
 
 
+def test_parse_modal_tactics_effect_name_and_japanese_heading():
+    en = scraper.parse_modal((FIX / "modal_tactics_dx01.html").read_text(encoding="utf-8"))
+    assert en["effect"] == ("When Gundam would be defeated by an attacker, before returning it to "
+                            "your Reserve, make this attack.")
+    assert en["effect_name"] == "Beam Rifle" and en["critical"] == "[Damage +5]."
+    assert "weapons" not in en
+    ja = scraper.parse_modal((FIX / "modal_tactics_ja.html").read_text(encoding="utf-8"))
+    assert ja["effect"] == "アクティブユニット1つは、好きなアップグレード1つを獲得する。"
+    assert "effect_name" not in ja and "weapons" not in ja
+
+
+def test_search_text_finds_the_effect_name():
+    c = scraper.Card("dx01-t01", "tactics", "dx01", "Last Shooting", "t", "t",
+                     scraper.parse_modal((FIX / "modal_tactics_dx01.html").read_text(encoding="utf-8")))
+    assert "beam rifle" in scraper.search_text(c)  # from effect_name, not the card name
+
+
 def test_search_text_covers_everything():
     c = scraper.Card("ex02-u02", "unit", "ex02", "Sample Unit Beta", "u", "u",
                      scraper.parse_modal((FIX / "modal_unit.html").read_text()))

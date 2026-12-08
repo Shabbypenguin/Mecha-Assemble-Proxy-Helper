@@ -25,6 +25,7 @@ STRINGS = {
     "weapons": "武装",
     "abilities": "アビリティ",
     "effect type": "タイプ",
+    "effect name": "効果名",
     "effect text": "効果テキスト",
     "critical": "クリティカルヒット効果",
     "model number": "型式番号",

@@ -88,7 +88,10 @@ def test_detail_changes_are_flagged(tmp_path):
 
 def test_site_layout_change_flags_nothing(tmp_path):
     cache = _cache(tmp_path, _site())
-    cache.save_manifest(scraper.build_manifest(cache, ["unit"], log=lambda *a: None))
+    first = scraper.build_manifest(cache, ["unit"], log=lambda *a: None)
+    # an install that already ran the 1.0.3 refresh: every saved card carries this parser version
+    first["parsed_by"] = {c["code"]: scraper.DETAILS_PARSER for c in first["cards"]["unit"]}
+    cache.save_manifest(first)
     cache.session = FakeSession(_site({"ex02-u03": 1, "st01-u01": 1, "ex01-u01": 1}))  # every card "changed"
     logs = []
     m = scraper.build_manifest(cache, ["unit"], log=logs.append, refresh_details=True)

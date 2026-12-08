@@ -150,6 +150,8 @@ def details_html(card: scraper.Card) -> str:
         out.append(tr("Traits: ") + e(", ".join(d["traits"])))
     if d.get("effect_type"):
         out.append(tr("Effect type: ") + e(d["effect_type"].capitalize()))
+    if d.get("effect_name"):
+        out.append(f"<b>{e(d['effect_name'])}</b>")
     if d.get("effect"):
         out.append(e(d["effect"]))
     for w in d.get("weapons", []):
